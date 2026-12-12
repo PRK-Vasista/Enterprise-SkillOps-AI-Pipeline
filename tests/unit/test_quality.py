@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from ld_platform.utils import json_loads
+from skillops.core.utils import json_loads
 
 
 def test_quality_counts_and_reasons(seeded):

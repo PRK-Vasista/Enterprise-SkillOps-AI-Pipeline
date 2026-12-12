@@ -5,7 +5,7 @@ from datetime import date
 
 import pytest
 
-from ld_platform.models import ScheduleChangedEvent
+from skillops.core.models import ScheduleChangedEvent
 
 
 def test_mandatory_onboarding_schedule_example(seeded):

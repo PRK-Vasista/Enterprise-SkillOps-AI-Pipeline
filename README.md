@@ -76,10 +76,10 @@ Start API & UI in two terminals:
 
 ```bash
 # Terminal 1 — FastAPI
-python -m uvicorn ld_platform.api.app:app --reload --port 8000
+python -m uvicorn skillops.api.app:app --reload --port 8000
 
 # Terminal 2 — Streamlit UI
-streamlit run src/ld_platform/ui/app.py
+streamlit run src/skillops/ui/app.py
 ```
 
 ### Windows (PowerShell)
@@ -97,10 +97,10 @@ Start API & UI in two terminals:
 
 ```powershell
 # Terminal 1 — FastAPI
-python -m uvicorn ld_platform.api.app:app --reload --port 8000
+python -m uvicorn skillops.api.app:app --reload --port 8000
 
 # Terminal 2 — Streamlit UI
-streamlit run src\ld_platform\ui\app.py
+streamlit run src\skillops\ui\app.py
 ```
 
 Open `http://localhost:8501`. The first UI/API startup also bootstraps the synthetic dataset automatically if runtime storage is empty.
@@ -114,7 +114,7 @@ Open `http://localhost:8501`. The first UI/API startup also bootstraps the synth
 | **Batch** | `python scripts/run_batch.py` | `docker compose --profile ops run --rm batch` | Refreshes features, DuckDB OLAP, version manifests, and PSI drift from Silver |
 | **On-Demand** | UI **Learning Plans** or `POST /plans/{plan_id}/...` | Same via `:8501` / `:8000` | Generates/approves plans, logs progress, scores rubrics, supports plan rollback |
 | **Event-Driven** | UI **Scheduling** or `POST /schedules/events` | Same via `:8501` / `:8000` | Emits idempotent `ScheduleChanged` events, builds versioned timeline diffs, enforces HITL approval |
-| **Export Snapshots** | `python scripts/export_sample_outputs.py` | `docker compose run --rm --no-deps -v "$PWD/artifacts:/app/artifacts" api python scripts/export_sample_outputs.py` | Exports verified JSON + Markdown snapshots under `artifacts/sample_outputs/` |
+| **Export Snapshots** | `python scripts/export_sample_outputs.py` | `docker compose run --rm --no-deps -v "$PWD/examples:/app/examples" api python scripts/export_sample_outputs.py` | Exports verified JSON + Markdown snapshots under `examples/verified_outputs/` |
 | **Reset** | `python scripts/seed_synthetic_data.py --force` | `docker compose --profile ops run --rm reset` | Clears runtime data, reseeds fixtures, and rebuilds plans/events/vector index |
 
 ---
@@ -187,34 +187,39 @@ Supported roles: `employee`, `manager`, `lnd_partner`, `sme`, `hr`, `auditor`, `
 Enterprise-SkillOps-AI-Pipeline/
 ├── Dockerfile                  Cross-platform Python 3.11 container image
 ├── docker-compose.yml          Multi-service orchestration (seed, api, ui, tests, batch, reset)
-├── artifacts/sample_outputs/   Verified exported JSON & Markdown snapshots (all 3 cases + logs)
 ├── config/                     Quality, RBAC, fairness, schedule, and drift YAML policies
-├── demo/demo_script.md         5-minute interactive walkthrough script
-├── docs/                       CONOPS, RTM, architecture, quality/DPDP, features, scheduling & reports
+├── docs/
+│   ├── README.md               Documentation index
+│   ├── architecture/           CONOPS, system architecture, 5-layer storage, DPDP, features, scheduling & stack
+│   ├── governance/             Requirements traceability matrix & open governance decisions
+│   └── operations/             Directory guide, delivery roadmap, verification report & walkthrough
+├── examples/verified_outputs/  Verified exported JSON & Markdown snapshots (all 3 cases + logs)
 ├── scripts/                    Seed, batch, vector-index, sample export, and payload-size utilities
-├── src/ld_platform/
-│   ├── api/                    FastAPI app and Pydantic schemas
-│   ├── features/               24 feature definitions, shared compute, store, fairness
-│   ├── governance/             Field-level RBAC and PII masking
-│   ├── ingestion/              Synthetic dataset generator, seeder, document indexer
-│   ├── observability/          Dashboard metrics and PSI drift monitoring
-│   ├── orchestration/          End-to-end 8-stage pipeline and run logs
+├── src/skillops/
+│   ├── core/                   Settings, PII-safe logging, domain exceptions, SQLite DB, schema, models, DI container
+│   ├── ingestion/              Synthetic dataset generator, seeder, access-controlled document indexer
+│   ├── quality/                Quality gates G0-G10 and masked quarantine service
+│   ├── storage/                Bronze JSON, Silver SQLite, DuckDB OLAP, ChromaDB vector, SQLite OLTP
+│   ├── features/               24 feature definitions, shared compute, offline/online store, fairness
 │   ├── planning/               NetworkX DAG selection, rubrics, plans & evaluations
-│   ├── quality/                Quality gates G0-G10 and quarantine service
-│   ├── schedule/               Idempotent event outbox and timeline diff engine
-│   ├── storage/                Bronze, Silver, DuckDB OLAP, ChromaDB vector, SQLite OLTP
-│   ├── ui/                     Streamlit multi-page interactive console
-│   └── versioning/             Immutable manifests & plan snapshot registry
+│   ├── scheduling/             Idempotent event outbox, timeline diff engine & hard-deadline escalation
+│   ├── governance/             Field-level RBAC, PII masking, and append-only audit service
+│   ├── versioning/             Immutable dataset/rule/plan manifests & snapshot registry
+│   ├── observability/          Dashboard metrics and PSI drift monitoring
+│   ├── orchestration/          End-to-end 8-stage pipeline and stage run logs
+│   ├── api/                    FastAPI REST API, correlation middleware & Pydantic schemas
+│   └── ui/                     Streamlit multi-role interactive console
 └── tests/                      39 unit and integration tests
 ```
 
 ## Documentation
 
 Start with [docs/README.md](docs/README.md), then explore:
-- [docs/01-conops-personas-and-metrics.md](docs/01-conops-personas-and-metrics.md) — CONOPS, personas, HITL controls, run modes, and KPIs.
-- [docs/02-requirements-traceability-matrix.md](docs/02-requirements-traceability-matrix.md) — End-to-end requirement traceability.
-- [docs/03-system-architecture.md](docs/03-system-architecture.md) — Context/container views, 5-layer storage, and ADRs.
-- [docs/05-data-quality-privacy-governance.md](docs/05-data-quality-privacy-governance.md) — Quality gates, quarantine, PII masking, RBAC, and DPDP controls.
-- [docs/06-feature-store-skew-leakage-fairness.md](docs/06-feature-store-skew-leakage-fairness.md) — Unified feature store, parity, leakage, and fairness safeguards.
-- [docs/07-plan-evaluation-schedule-engine.md](docs/07-plan-evaluation-schedule-engine.md) — Plan generation, rubrics, and dynamic schedule recalculation.
-- [docs/15-implementation-report.md](docs/15-implementation-report.md) — Verified metrics, automated test evidence, and trade-offs.
+- [docs/architecture/conops-and-metrics.md](docs/architecture/conops-and-metrics.md) — CONOPS, personas, HITL controls, run modes, and KPIs.
+- [docs/architecture/system-architecture.md](docs/architecture/system-architecture.md) — Context/container views, 5-layer storage, and ADRs.
+- [docs/architecture/quality-privacy-dpdp.md](docs/architecture/quality-privacy-dpdp.md) — Quality gates, quarantine, PII masking, RBAC, and DPDP controls.
+- [docs/architecture/feature-store-and-fairness.md](docs/architecture/feature-store-and-fairness.md) — Unified feature store, parity, leakage, and fairness safeguards.
+- [docs/architecture/planning-and-scheduling.md](docs/architecture/planning-and-scheduling.md) — Plan generation, rubrics, and dynamic schedule recalculation.
+- [docs/governance/requirements-traceability.md](docs/governance/requirements-traceability.md) — End-to-end requirement traceability.
+- [docs/operations/verification-report.md](docs/operations/verification-report.md) — Verified metrics, automated test evidence, and trade-offs.
+- [docs/operations/interactive-walkthrough.md](docs/operations/interactive-walkthrough.md) — Step-by-step 5-minute interactive UI & API walkthrough.

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from ld_platform.utils import write_json
+from skillops.core.utils import write_json
 
 
 def test_manifest_and_plan_snapshots(seeded):

@@ -9,10 +9,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from ld_platform.models import ScheduleChangedEvent
-from ld_platform.services import ServiceContainer
-from ld_platform.settings import Settings
-from ld_platform.utils import json_loads
+from skillops.core.models import ScheduleChangedEvent
+from skillops.core.container import ServiceContainer
+from skillops.core.settings import Settings
+from skillops.core.utils import json_loads
 
 
 def _write_json(path: Path, payload: object) -> None:
@@ -21,7 +21,7 @@ def _write_json(path: Path, payload: object) -> None:
 
 
 def main() -> None:
-    out_dir = ROOT / "artifacts" / "sample_outputs"
+    out_dir = ROOT / "examples" / "verified_outputs"
     out_dir.mkdir(parents=True, exist_ok=True)
 
     with tempfile.TemporaryDirectory() as tmp:

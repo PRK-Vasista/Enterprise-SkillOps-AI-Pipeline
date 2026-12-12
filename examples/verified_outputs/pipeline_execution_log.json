@@ -1,0 +1,919 @@
+{
+  "run_summary": {
+    "run_id": "RUN-a0a04a066c07",
+    "correlation_id": "CORR-8bad10140966",
+    "started_at": "2026-12-12T19:49:35+00:00",
+    "stages": {
+      "seed": {
+        "skipped": false,
+        "fixtures": {
+          "dataset": "/tmp/tmpc15b4bw2/synthetic/dataset.json",
+          "malformed": "/tmp/tmpc15b4bw2/synthetic/malformed_variants.json",
+          "cycle": "/tmp/tmpc15b4bw2/synthetic/cycle_catalogue.json"
+        },
+        "valid": {
+          "pass": 251,
+          "quarantine": 2,
+          "by_entity": {
+            "role": {
+              "pass": 9,
+              "quarantine": 0
+            },
+            "competency": {
+              "pass": 21,
+              "quarantine": 0
+            },
+            "competency_requirement": {
+              "pass": 27,
+              "quarantine": 0
+            },
+            "employee": {
+              "pass": 11,
+              "quarantine": 0
+            },
+            "employee_skill": {
+              "pass": 37,
+              "quarantine": 0
+            },
+            "document": {
+              "pass": 42,
+              "quarantine": 1
+            },
+            "job_description": {
+              "pass": 5,
+              "quarantine": 0
+            },
+            "resume": {
+              "pass": 4,
+              "quarantine": 0
+            },
+            "interview_feedback": {
+              "pass": 3,
+              "quarantine": 0
+            },
+            "week1_note": {
+              "pass": 3,
+              "quarantine": 1
+            },
+            "appraisal": {
+              "pass": 2,
+              "quarantine": 0
+            },
+            "feedback_360": {
+              "pass": 3,
+              "quarantine": 0
+            },
+            "project_history": {
+              "pass": 4,
+              "quarantine": 0
+            },
+            "assignment": {
+              "pass": 4,
+              "quarantine": 0
+            },
+            "assignment_milestone": {
+              "pass": 8,
+              "quarantine": 0
+            },
+            "learning_module": {
+              "pass": 21,
+              "quarantine": 0
+            },
+            "module_prerequisite": {
+              "pass": 16,
+              "quarantine": 0
+            },
+            "rubric_template": {
+              "pass": 22,
+              "quarantine": 0
+            },
+            "schedule_signal": {
+              "pass": 9,
+              "quarantine": 0
+            }
+          }
+        },
+        "malformed": {
+          "pass": 0,
+          "quarantine": 9,
+          "records": [
+            {
+              "status": "QUARANTINE",
+              "entity_type": "employee",
+              "record_id": "EMP-4098",
+              "quarantine_id": "Q-911b9a3737df",
+              "reason_codes": [
+                "SCHEMA_INVALID"
+              ]
+            },
+            {
+              "status": "QUARANTINE",
+              "entity_type": "assignment",
+              "record_id": "ASG-4099-PII",
+              "quarantine_id": "Q-b8858413cf2d",
+              "reason_codes": [
+                "PII_EXPOSED"
+              ]
+            },
+            {
+              "status": "QUARANTINE",
+              "entity_type": "interview_feedback",
+              "record_id": "INT-4099-CONFLICT",
+              "quarantine_id": "Q-541ac4b03126",
+              "reason_codes": [
+                "FEEDBACK_CONFLICT"
+              ]
+            },
+            {
+              "status": "QUARANTINE",
+              "entity_type": "appraisal",
+              "record_id": "APR-4099-CONFLICT",
+              "quarantine_id": "Q-1ae55512149a",
+              "reason_codes": [
+                "FEEDBACK_CONFLICT"
+              ]
+            },
+            {
+              "status": "QUARANTINE",
+              "entity_type": "assignment",
+              "record_id": "ASG-4099-RETIRED",
+              "quarantine_id": "Q-dad5e98c9b64",
+              "reason_codes": [
+                "OUTDATED_VERSION"
+              ]
+            },
+            {
+              "status": "QUARANTINE",
+              "entity_type": "learning_module",
+              "record_id": "MOD-4099-BAD",
+              "quarantine_id": "Q-6de7a4aa74e8",
+              "reason_codes": [
+                "SCHEMA_INVALID"
+              ]
+            },
+            {
+              "status": "QUARANTINE",
+              "entity_type": "resume",
+              "record_id": "RES-4099-LOWCONF",
+              "quarantine_id": "Q-9252ef7e8c73",
+              "reason_codes": [
+                "LOW_EXTRACTION_CONFIDENCE"
+              ]
+            },
+            {
+              "status": "QUARANTINE",
+              "entity_type": "week1_note",
+              "record_id": "W1-4099-CONFLICT",
+              "quarantine_id": "Q-3781622c1f5c",
+              "reason_codes": [
+                "FEEDBACK_CONFLICT"
+              ]
+            },
+            {
+              "status": "QUARANTINE",
+              "entity_type": "document",
+              "record_id": "DOC-4099-PII",
+              "quarantine_id": "Q-6a0d6f42d090",
+              "reason_codes": [
+                "PII_EXPOSED"
+              ]
+            }
+          ]
+        },
+        "cycle": {
+          "pass": 5,
+          "quarantine": 1
+        },
+        "employees": 11,
+        "quarantine": 12
+      },
+      "quality": {
+        "totals": {
+          "PASS": 256,
+          "QUARANTINE": 12
+        },
+        "by_entity": [
+          {
+            "entity_type": "appraisal",
+            "status": "PASS",
+            "count": 2
+          },
+          {
+            "entity_type": "appraisal",
+            "status": "QUARANTINE",
+            "count": 1
+          },
+          {
+            "entity_type": "assignment",
+            "status": "PASS",
+            "count": 4
+          },
+          {
+            "entity_type": "assignment",
+            "status": "QUARANTINE",
+            "count": 2
+          },
+          {
+            "entity_type": "assignment_milestone",
+            "status": "PASS",
+            "count": 8
+          },
+          {
+            "entity_type": "competency",
+            "status": "PASS",
+            "count": 21
+          },
+          {
+            "entity_type": "competency_requirement",
+            "status": "PASS",
+            "count": 27
+          },
+          {
+            "entity_type": "document",
+            "status": "PASS",
+            "count": 42
+          },
+          {
+            "entity_type": "document",
+            "status": "QUARANTINE",
+            "count": 2
+          },
+          {
+            "entity_type": "employee",
+            "status": "PASS",
+            "count": 11
+          },
+          {
+            "entity_type": "employee",
+            "status": "QUARANTINE",
+            "count": 1
+          },
+          {
+            "entity_type": "employee_skill",
+            "status": "PASS",
+            "count": 37
+          },
+          {
+            "entity_type": "feedback_360",
+            "status": "PASS",
+            "count": 3
+          },
+          {
+            "entity_type": "interview_feedback",
+            "status": "PASS",
+            "count": 3
+          },
+          {
+            "entity_type": "interview_feedback",
+            "status": "QUARANTINE",
+            "count": 1
+          },
+          {
+            "entity_type": "job_description",
+            "status": "PASS",
+            "count": 5
+          },
+          {
+            "entity_type": "learning_module",
+            "status": "PASS",
+            "count": 24
+          },
+          {
+            "entity_type": "learning_module",
+            "status": "QUARANTINE",
+            "count": 1
+          },
+          {
+            "entity_type": "module_prerequisite",
+            "status": "PASS",
+            "count": 18
+          },
+          {
+            "entity_type": "module_prerequisite",
+            "status": "QUARANTINE",
+            "count": 1
+          },
+          {
+            "entity_type": "project_history",
+            "status": "PASS",
+            "count": 4
+          },
+          {
+            "entity_type": "resume",
+            "status": "PASS",
+            "count": 4
+          },
+          {
+            "entity_type": "resume",
+            "status": "QUARANTINE",
+            "count": 1
+          },
+          {
+            "entity_type": "role",
+            "status": "PASS",
+            "count": 9
+          },
+          {
+            "entity_type": "rubric_template",
+            "status": "PASS",
+            "count": 22
+          },
+          {
+            "entity_type": "schedule_signal",
+            "status": "PASS",
+            "count": 9
+          },
+          {
+            "entity_type": "week1_note",
+            "status": "PASS",
+            "count": 3
+          },
+          {
+            "entity_type": "week1_note",
+            "status": "QUARANTINE",
+            "count": 2
+          }
+        ],
+        "quarantine_reasons": [
+          {
+            "reason_codes": [
+              "FEEDBACK_CONFLICT"
+            ],
+            "count": 4
+          },
+          {
+            "reason_codes": [
+              "PII_EXPOSED"
+            ],
+            "count": 3
+          },
+          {
+            "reason_codes": [
+              "SCHEMA_INVALID"
+            ],
+            "count": 2
+          },
+          {
+            "reason_codes": [
+              "PREREQUISITE_CYCLE"
+            ],
+            "count": 1
+          },
+          {
+            "reason_codes": [
+              "OUTDATED_VERSION"
+            ],
+            "count": 1
+          },
+          {
+            "reason_codes": [
+              "LOW_EXTRACTION_CONFIDENCE"
+            ],
+            "count": 1
+          }
+        ]
+      },
+      "features": {
+        "as_of": "2026-11-01",
+        "employees": 11,
+        "online_rows": 264,
+        "offline_rows": 264,
+        "parquet": "/tmp/tmpc15b4bw2/runtime/exports/offline_features.parquet"
+      },
+      "plans": {
+        "plans": [
+          {
+            "plan_id": "PLAN-EMP-1001-ONBOARDING-v1",
+            "employee_id": "EMP-1001",
+            "status": "change_pending_approval",
+            "total_hours": 70.0,
+            "completed_hours": 20.0,
+            "remaining_hours": 50.0,
+            "start_date": "2026-11-09",
+            "end_date": "2027-01-29",
+            "feasible": true
+          },
+          {
+            "plan_id": "PLAN-EMP-2045-PROMOTION-v1",
+            "employee_id": "EMP-2045",
+            "status": "approved",
+            "total_hours": 62.0,
+            "completed_hours": 44.0,
+            "remaining_hours": 18.0,
+            "start_date": "2026-11-16",
+            "end_date": "2027-01-29",
+            "feasible": true
+          },
+          {
+            "plan_id": "PLAN-EMP-3077-POC-v1",
+            "employee_id": "EMP-3077",
+            "status": "change_pending_approval",
+            "total_hours": 48.0,
+            "completed_hours": 28.0,
+            "remaining_hours": 20.0,
+            "start_date": "2026-11-02",
+            "end_date": "2026-12-25",
+            "feasible": true
+          }
+        ],
+        "timelines": [
+          {
+            "timeline_id": "TL-56127e7b0742",
+            "plan_id": "PLAN-EMP-1001-ONBOARDING-v1",
+            "feasibility": "FEASIBLE",
+            "new_end_date": "2027-08-06",
+            "approval_status": "PENDING"
+          },
+          {
+            "timeline_id": "TL-bb7f6c775e7b",
+            "plan_id": "PLAN-EMP-3077-POC-v1",
+            "feasibility": "INFEASIBLE",
+            "new_end_date": "2027-03-12",
+            "approval_status": "PENDING"
+          }
+        ]
+      },
+      "documents": {
+        "documents_indexed": 30,
+        "chunks": 30,
+        "vector_count": 30
+      },
+      "olap": {
+        "tables": {
+          "dim_employee": 11,
+          "dim_module": 24,
+          "dim_rubric": 22,
+          "fact_plan_module": 21,
+          "fact_evaluation": 21,
+          "fact_quality_gate": 268,
+          "fact_schedule_change": 2
+        }
+      },
+      "versions": {
+        "dataset_name": "ld_competency_synthetic",
+        "version": "v1",
+        "snapshot_uri": "/tmp/tmpc15b4bw2/synthetic/dataset.json",
+        "row_counts_json": "{\"appraisals\": 2, \"approvals\": 3, \"assignment_milestones\": 8, \"assignments\": 4, \"audit_events\": 300, \"competencies\": 21, \"competency_requirements\": 27, \"dataset_versions\": 0, \"documents\": 42, \"drift_metrics\": 0, \"employee_skills\": 37, \"employees\": 11, \"evaluations\": 21, \"event_outbox\": 2, \"feature_definitions\": 24, \"feature_online\": 264, \"feedback_360\": 3, \"interview_feedback\": 3, \"job_descriptions\": 5, \"learning_modules\": 24, \"module_prerequisites\": 18, \"plan_modules\": 21, \"plan_versions\": 3, \"plans\": 3, \"project_history\": 4, \"quality_results\": 268, \"quarantine_records\": 12, \"resumes\": 4, \"roles\": 9, \"rubric_criteria\": 86, \"rubric_templates\": 22, \"rule_versions\": 5, \"run_logs\": 6, \"schedule_signals\": 9, \"timeline_versions\": 2, \"week1_notes\": 3}",
+        "schema_hash": "8411c24c10226d690926540e0558437f4c6dcafc3e0b9ad6f213a4ae589e51ff",
+        "code_git_sha": "a7725c8",
+        "upstream_versions_json": "{\"feature_version\": \"1.0\", \"rules\": [{\"rule_name\": \"drift_thresholds\", \"version\": \"1e5739ef9fb8\"}, {\"rule_name\": \"fairness\", \"version\": \"fe57a3d40992\"}, {\"rule_name\": \"quality_rules\", \"version\": \"bfa1f2905488\"}, {\"rule_name\": \"roles\", \"version\": \"f20cc7eb5ae3\"}, {\"rule_name\": \"schedule_policies\", \"version\": \"0f5ea772bde1\"}], \"synthetic_dataset\": \"v1\"}",
+        "created_at": "2026-12-12T19:49:37+00:00",
+        "status": "READY",
+        "row_counts": {
+          "appraisals": 2,
+          "approvals": 3,
+          "assignment_milestones": 8,
+          "assignments": 4,
+          "audit_events": 300,
+          "competencies": 21,
+          "competency_requirements": 27,
+          "dataset_versions": 0,
+          "documents": 42,
+          "drift_metrics": 0,
+          "employee_skills": 37,
+          "employees": 11,
+          "evaluations": 21,
+          "event_outbox": 2,
+          "feature_definitions": 24,
+          "feature_online": 264,
+          "feedback_360": 3,
+          "interview_feedback": 3,
+          "job_descriptions": 5,
+          "learning_modules": 24,
+          "module_prerequisites": 18,
+          "plan_modules": 21,
+          "plan_versions": 3,
+          "plans": 3,
+          "project_history": 4,
+          "quality_results": 268,
+          "quarantine_records": 12,
+          "resumes": 4,
+          "roles": 9,
+          "rubric_criteria": 86,
+          "rubric_templates": 22,
+          "rule_versions": 5,
+          "run_logs": 6,
+          "schedule_signals": 9,
+          "timeline_versions": 2,
+          "week1_notes": 3
+        }
+      },
+      "drift": {
+        "metrics": [
+          {
+            "metric_id": "DRIFT-d00e7d5ccad6",
+            "feature_name": "appraisal_strength_score",
+            "window_start": "2026-11-01",
+            "window_end": "2026-11-01",
+            "statistic": "PSI",
+            "value": 0.0,
+            "threshold": 0.25,
+            "status": "STABLE",
+            "detected_at": "2026-12-12T19:49:37+00:00",
+            "baseline_initialized": true
+          },
+          {
+            "metric_id": "DRIFT-5f124397ad88",
+            "feature_name": "capacity_confidence",
+            "window_start": "2026-11-01",
+            "window_end": "2026-11-01",
+            "statistic": "PSI",
+            "value": 0.0,
+            "threshold": 0.25,
+            "status": "STABLE",
+            "detected_at": "2026-12-12T19:49:37+00:00",
+            "baseline_initialized": true
+          },
+          {
+            "metric_id": "DRIFT-e9f62271e77d",
+            "feature_name": "evidence_coverage_ratio",
+            "window_start": "2026-11-01",
+            "window_end": "2026-11-01",
+            "statistic": "PSI",
+            "value": 0.0,
+            "threshold": 0.25,
+            "status": "STABLE",
+            "detected_at": "2026-12-12T19:49:37+00:00",
+            "baseline_initialized": true
+          },
+          {
+            "metric_id": "DRIFT-8d8c87f70de8",
+            "feature_name": "feedback_360_strength_score",
+            "window_start": "2026-11-01",
+            "window_end": "2026-11-01",
+            "statistic": "PSI",
+            "value": 0.0,
+            "threshold": 0.25,
+            "status": "STABLE",
+            "detected_at": "2026-12-12T19:49:37+00:00",
+            "baseline_initialized": true
+          },
+          {
+            "metric_id": "DRIFT-1026c7524198",
+            "feature_name": "hard_deadline_days",
+            "window_start": "2026-11-01",
+            "window_end": "2026-11-01",
+            "statistic": "PSI",
+            "value": 0.0,
+            "threshold": 0.25,
+            "status": "STABLE",
+            "detected_at": "2026-12-12T19:49:37+00:00",
+            "baseline_initialized": true
+          },
+          {
+            "metric_id": "DRIFT-0b7a8799bc84",
+            "feature_name": "high_load_weeks_next_4",
+            "window_start": "2026-11-01",
+            "window_end": "2026-11-01",
+            "statistic": "PSI",
+            "value": 0.0,
+            "threshold": 0.25,
+            "status": "STABLE",
+            "detected_at": "2026-12-12T19:49:37+00:00",
+            "baseline_initialized": true
+          },
+          {
+            "metric_id": "DRIFT-154b541dbc14",
+            "feature_name": "interview_improvement_severity",
+            "window_start": "2026-11-01",
+            "window_end": "2026-11-01",
+            "statistic": "PSI",
+            "value": 0.0,
+            "threshold": 0.25,
+            "status": "STABLE",
+            "detected_at": "2026-12-12T19:49:37+00:00",
+            "baseline_initialized": true
+          },
+          {
+            "metric_id": "DRIFT-7b045134c238",
+            "feature_name": "interview_strength_score",
+            "window_start": "2026-11-01",
+            "window_end": "2026-11-01",
+            "statistic": "PSI",
+            "value": 0.0,
+            "threshold": 0.25,
+            "status": "STABLE",
+            "detected_at": "2026-12-12T19:49:37+00:00",
+            "baseline_initialized": true
+          },
+          {
+            "metric_id": "DRIFT-dd39e7b71442",
+            "feature_name": "leave_days_next_30",
+            "window_start": "2026-11-01",
+            "window_end": "2026-11-01",
+            "statistic": "PSI",
+            "value": 0.0,
+            "threshold": 0.25,
+            "status": "STABLE",
+            "detected_at": "2026-12-12T19:49:37+00:00",
+            "baseline_initialized": true
+          },
+          {
+            "metric_id": "DRIFT-ade4ed340d1b",
+            "feature_name": "missing_competency_count",
+            "window_start": "2026-11-01",
+            "window_end": "2026-11-01",
+            "statistic": "PSI",
+            "value": 0.0,
+            "threshold": 0.25,
+            "status": "STABLE",
+            "detected_at": "2026-12-12T19:49:37+00:00",
+            "baseline_initialized": true
+          },
+          {
+            "metric_id": "DRIFT-99650224938b",
+            "feature_name": "onboarding_support_need",
+            "window_start": "2026-11-01",
+            "window_end": "2026-11-01",
+            "statistic": "PSI",
+            "value": 0.0,
+            "threshold": 0.25,
+            "status": "STABLE",
+            "detected_at": "2026-12-12T19:49:37+00:00",
+            "baseline_initialized": true
+          },
+          {
+            "metric_id": "DRIFT-6b8d51772844",
+            "feature_name": "poc_readiness_score",
+            "window_start": "2026-11-01",
+            "window_end": "2026-11-01",
+            "statistic": "PSI",
+            "value": 0.0,
+            "threshold": 0.25,
+            "status": "STABLE",
+            "detected_at": "2026-12-12T19:49:37+00:00",
+            "baseline_initialized": true
+          },
+          {
+            "metric_id": "DRIFT-a257a77f5e88",
+            "feature_name": "prerequisite_depth",
+            "window_start": "2026-11-01",
+            "window_end": "2026-11-01",
+            "statistic": "PSI",
+            "value": 0.0,
+            "threshold": 0.25,
+            "status": "STABLE",
+            "detected_at": "2026-12-12T19:49:37+00:00",
+            "baseline_initialized": true
+          },
+          {
+            "metric_id": "DRIFT-7ade40c69739",
+            "feature_name": "promotion_readiness_score",
+            "window_start": "2026-11-01",
+            "window_end": "2026-11-01",
+            "statistic": "PSI",
+            "value": 0.0,
+            "threshold": 0.25,
+            "status": "STABLE",
+            "detected_at": "2026-12-12T19:49:37+00:00",
+            "baseline_initialized": true
+          },
+          {
+            "metric_id": "DRIFT-35dfa1fe202e",
+            "feature_name": "ramp_urgency_score",
+            "window_start": "2026-11-01",
+            "window_end": "2026-11-01",
+            "statistic": "PSI",
+            "value": 0.0,
+            "threshold": 0.25,
+            "status": "STABLE",
+            "detected_at": "2026-12-12T19:49:37+00:00",
+            "baseline_initialized": true
+          },
+          {
+            "metric_id": "DRIFT-b78c47cb25f6",
+            "feature_name": "resume_skill_match_ratio",
+            "window_start": "2026-11-01",
+            "window_end": "2026-11-01",
+            "statistic": "PSI",
+            "value": 0.0,
+            "threshold": 0.25,
+            "status": "STABLE",
+            "detected_at": "2026-12-12T19:49:37+00:00",
+            "baseline_initialized": true
+          },
+          {
+            "metric_id": "DRIFT-0f55b6efe523",
+            "feature_name": "stack_delta_count",
+            "window_start": "2026-11-01",
+            "window_end": "2026-11-01",
+            "statistic": "PSI",
+            "value": 0.0,
+            "threshold": 0.25,
+            "status": "STABLE",
+            "detected_at": "2026-12-12T19:49:37+00:00",
+            "baseline_initialized": true
+          },
+          {
+            "metric_id": "DRIFT-24182a2bf978",
+            "feature_name": "stack_overlap_ratio",
+            "window_start": "2026-11-01",
+            "window_end": "2026-11-01",
+            "statistic": "PSI",
+            "value": 0.0,
+            "threshold": 0.25,
+            "status": "STABLE",
+            "detected_at": "2026-12-12T19:49:37+00:00",
+            "baseline_initialized": true
+          },
+          {
+            "metric_id": "DRIFT-8d7bf7652208",
+            "feature_name": "study_capacity_index",
+            "window_start": "2026-11-01",
+            "window_end": "2026-11-01",
+            "statistic": "PSI",
+            "value": 0.0,
+            "threshold": 0.25,
+            "status": "STABLE",
+            "detected_at": "2026-12-12T19:49:37+00:00",
+            "baseline_initialized": true
+          },
+          {
+            "metric_id": "DRIFT-c7a421069c8b",
+            "feature_name": "target_requirement_count",
+            "window_start": "2026-11-01",
+            "window_end": "2026-11-01",
+            "statistic": "PSI",
+            "value": 0.0,
+            "threshold": 0.25,
+            "status": "STABLE",
+            "detected_at": "2026-12-12T19:49:37+00:00",
+            "baseline_initialized": true
+          },
+          {
+            "metric_id": "DRIFT-88b89caf6aaf",
+            "feature_name": "week1_conflict_flag",
+            "window_start": "2026-11-01",
+            "window_end": "2026-11-01",
+            "statistic": "PSI",
+            "value": 0.0,
+            "threshold": 0.25,
+            "status": "STABLE",
+            "detected_at": "2026-12-12T19:49:37+00:00",
+            "baseline_initialized": true
+          },
+          {
+            "metric_id": "DRIFT-f8dc3afb7aa6",
+            "feature_name": "week1_responsibility_delta_count",
+            "window_start": "2026-11-01",
+            "window_end": "2026-11-01",
+            "statistic": "PSI",
+            "value": 0.0,
+            "threshold": 0.25,
+            "status": "STABLE",
+            "detected_at": "2026-12-12T19:49:37+00:00",
+            "baseline_initialized": true
+          },
+          {
+            "metric_id": "DRIFT-b207b9ac0bbb",
+            "feature_name": "weekly_available_learning_hours",
+            "window_start": "2026-11-01",
+            "window_end": "2026-11-01",
+            "statistic": "PSI",
+            "value": 0.0,
+            "threshold": 0.25,
+            "status": "STABLE",
+            "detected_at": "2026-12-12T19:49:37+00:00",
+            "baseline_initialized": true
+          },
+          {
+            "metric_id": "DRIFT-39bc6cff4109",
+            "feature_name": "weighted_skill_gap",
+            "window_start": "2026-11-01",
+            "window_end": "2026-11-01",
+            "statistic": "PSI",
+            "value": 0.0,
+            "threshold": 0.25,
+            "status": "STABLE",
+            "detected_at": "2026-12-12T19:49:37+00:00",
+            "baseline_initialized": true
+          }
+        ]
+      }
+    },
+    "finished_at": "2026-12-12T19:49:37+00:00",
+    "status": "SUCCESS"
+  },
+  "stage_logs": [
+    {
+      "run_id": "RUN-a0a04a066c07",
+      "stage": "seed",
+      "attempt": 1,
+      "status": "SUCCESS",
+      "started_at": "2026-12-12T19:49:35+00:00",
+      "finished_at": "2026-12-12T19:49:36+00:00",
+      "duration_ms": 1188,
+      "rows_in": 0,
+      "rows_out": 11,
+      "quarantine_count": 12,
+      "error_code": null,
+      "message": null,
+      "correlation_id": "CORR-8bad10140966"
+    },
+    {
+      "run_id": "RUN-a0a04a066c07",
+      "stage": "quality_summary",
+      "attempt": 1,
+      "status": "SUCCESS",
+      "started_at": "2026-12-12T19:49:36+00:00",
+      "finished_at": "2026-12-12T19:49:36+00:00",
+      "duration_ms": 2,
+      "rows_in": 0,
+      "rows_out": 0,
+      "quarantine_count": 0,
+      "error_code": null,
+      "message": null,
+      "correlation_id": "CORR-8bad10140966"
+    },
+    {
+      "run_id": "RUN-a0a04a066c07",
+      "stage": "feature_refresh",
+      "attempt": 1,
+      "status": "SUCCESS",
+      "started_at": "2026-12-12T19:49:36+00:00",
+      "finished_at": "2026-12-12T19:49:37+00:00",
+      "duration_ms": 375,
+      "rows_in": 0,
+      "rows_out": 11,
+      "quarantine_count": 0,
+      "error_code": null,
+      "message": null,
+      "correlation_id": "CORR-8bad10140966"
+    },
+    {
+      "run_id": "RUN-a0a04a066c07",
+      "stage": "plans_and_progress",
+      "attempt": 1,
+      "status": "SUCCESS",
+      "started_at": "2026-12-12T19:49:37+00:00",
+      "finished_at": "2026-12-12T19:49:37+00:00",
+      "duration_ms": 355,
+      "rows_in": 0,
+      "rows_out": 0,
+      "quarantine_count": 0,
+      "error_code": null,
+      "message": null,
+      "correlation_id": "CORR-8bad10140966"
+    },
+    {
+      "run_id": "RUN-a0a04a066c07",
+      "stage": "document_index",
+      "attempt": 1,
+      "status": "SUCCESS",
+      "started_at": "2026-12-12T19:49:37+00:00",
+      "finished_at": "2026-12-12T19:49:37+00:00",
+      "duration_ms": 137,
+      "rows_in": 0,
+      "rows_out": 30,
+      "quarantine_count": 0,
+      "error_code": null,
+      "message": null,
+      "correlation_id": "CORR-8bad10140966"
+    },
+    {
+      "run_id": "RUN-a0a04a066c07",
+      "stage": "olap_refresh",
+      "attempt": 1,
+      "status": "SUCCESS",
+      "started_at": "2026-12-12T19:49:37+00:00",
+      "finished_at": "2026-12-12T19:49:37+00:00",
+      "duration_ms": 57,
+      "rows_in": 0,
+      "rows_out": 0,
+      "quarantine_count": 0,
+      "error_code": null,
+      "message": null,
+      "correlation_id": "CORR-8bad10140966"
+    },
+    {
+      "run_id": "RUN-a0a04a066c07",
+      "stage": "version_manifest",
+      "attempt": 1,
+      "status": "SUCCESS",
+      "started_at": "2026-12-12T19:49:37+00:00",
+      "finished_at": "2026-12-12T19:49:37+00:00",
+      "duration_ms": 29,
+      "rows_in": 0,
+      "rows_out": 0,
+      "quarantine_count": 0,
+      "error_code": null,
+      "message": null,
+      "correlation_id": "CORR-8bad10140966"
+    },
+    {
+      "run_id": "RUN-a0a04a066c07",
+      "stage": "drift_evaluation",
+      "attempt": 1,
+      "status": "SUCCESS",
+      "started_at": "2026-12-12T19:49:37+00:00",
+      "finished_at": "2026-12-12T19:49:37+00:00",
+      "duration_ms": 25,
+      "rows_in": 0,
+      "rows_out": 24,
+      "quarantine_count": 0,
+      "error_code": null,
+      "message": null,
+      "correlation_id": "CORR-8bad10140966"
+    }
+  ]
+}

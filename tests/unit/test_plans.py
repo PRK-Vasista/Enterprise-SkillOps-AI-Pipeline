@@ -4,7 +4,7 @@ from datetime import date
 
 import pytest
 
-from ld_platform.planning.rubrics import score_evaluation
+from skillops.planning.rubrics import score_evaluation
 
 
 def test_demo_plans(seeded):

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from ld_platform.utils import utcnow_iso
+from skillops.core.utils import utcnow_iso
 
 
 def test_case_features(seeded):

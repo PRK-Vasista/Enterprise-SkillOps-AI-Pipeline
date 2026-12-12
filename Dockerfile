@@ -31,15 +31,15 @@ ENV LD_GIT_SHA=${LD_GIT_SHA}
 
 COPY README.md ./
 COPY config ./config
-COPY demo ./demo
+COPY docs ./docs
 COPY scripts ./scripts
 COPY src ./src
 COPY tests ./tests
 
 RUN python -m pip install --no-deps -e . \
-    && mkdir -p /app/data/runtime /app/data/synthetic /app/artifacts/sample_outputs
+    && mkdir -p /app/data/runtime /app/data/synthetic /app/examples/verified_outputs
 
 EXPOSE 8000 8501
 
-CMD ["python", "-m", "uvicorn", "ld_platform.api.app:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["python", "-m", "uvicorn", "skillops.api.app:app", "--host", "0.0.0.0", "--port", "8000"]
 

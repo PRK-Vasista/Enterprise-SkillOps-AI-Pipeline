@@ -5,21 +5,21 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
-from ld_platform.exceptions import (
+from skillops.core.exceptions import (
     AuthorizationError,
     PipelineExecutionError,
     ResourceNotFoundError,
     StorageError,
     ValidationError,
 )
-from ld_platform.logging_config import PIIRedactingFilter, StructuredFormatter, configure_logging, get_logger
+from skillops.core.logging_config import PIIRedactingFilter, StructuredFormatter, configure_logging, get_logger
 
 
 def test_pii_redacting_filter_scrubs_sensitive_values():
     filt = PIIRedactingFilter()
     formatter = StructuredFormatter()
     record = logging.LogRecord(
-        name="ld_platform.test",
+        name="skillops.test",
         level=logging.INFO,
         pathname=__file__,
         lineno=1,
@@ -42,9 +42,9 @@ def test_pii_redacting_filter_scrubs_sensitive_values():
 def test_configure_logging_writes_redacted_file(tmp_path: Path):
     log_dir = tmp_path / "logs"
     configure_logging(log_level="INFO", log_dir=log_dir)
-    logger = get_logger("ld_platform.test_file")
+    logger = get_logger("skillops.test_file")
     logger.info("Contact test.user@company.org or 9812345678", extra={"correlation_id": "CORR-TEST-1"})
-    for handler in logging.getLogger("ld_platform").handlers:
+    for handler in logging.getLogger("skillops").handlers:
         handler.flush()
     log_file = log_dir / "platform.log"
     assert log_file.exists()

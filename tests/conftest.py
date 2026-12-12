@@ -5,8 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from ld_platform.services import ServiceContainer
-from ld_platform.settings import Settings
+from skillops.core.container import ServiceContainer
+from skillops.core.settings import Settings
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
@@ -45,6 +45,6 @@ def seed_only() -> ServiceContainer:
 
 @pytest.fixture()
 def api_app():
-    from ld_platform.api.app import create_app
+    from skillops.api.app import create_app
 
     return create_app(make_settings())

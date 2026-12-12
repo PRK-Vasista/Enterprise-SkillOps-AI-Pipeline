@@ -1,0 +1,518 @@
+{
+  "case_1_onboarding": {
+    "plan_id": "PLAN-EMP-1001-ONBOARDING-v1",
+    "employee_id": "EMP-1001",
+    "track": "onboarding",
+    "total_hours": 70.0,
+    "completed_hours": 20.0,
+    "remaining_hours": 50.0,
+    "module_count": 8,
+    "before_disruption": {
+      "start_date": "2026-11-09",
+      "end_date": "2027-01-29",
+      "status": "approved (v1)"
+    },
+    "after_disruption": {
+      "timeline_id": "TL-56127e7b0742",
+      "effective_from": "2026-12-14",
+      "weekly_learning_hours": 1.5,
+      "new_end_date": "2027-08-06",
+      "end_shift_days": 189,
+      "feasibility": {
+        "hard_deadline": null,
+        "new_end_date": "2027-08-06",
+        "options": [
+          "Move the hard deadline to 2027-08-06 and re-approve with the business sponsor.",
+          "Descope or split the assignment: MOD-ONB-DOMAIN, MOD-ONB-TEST, MOD-ONB-AWS."
+        ],
+        "remaining_hours": 50.0,
+        "required_weekly_hours": null,
+        "status": "FEASIBLE"
+      },
+      "invariants": {
+        "capacity_positive": true,
+        "completed_preserved": true,
+        "hard_deadline_met": true,
+        "prerequisites_intact": true
+      },
+      "completed_preserved": [
+        {
+          "completed_hours": 10.0,
+          "module_id": "MOD-ONB-JAVA",
+          "planned_end": "2026-11-27",
+          "planned_start": "2026-11-16"
+        },
+        {
+          "completed_hours": 10.0,
+          "module_id": "MOD-ONB-SPRING",
+          "planned_end": "2026-12-04",
+          "planned_start": "2026-11-30"
+        }
+      ],
+      "approval_status": "PENDING"
+    },
+    "modules": [
+      {
+        "sequence_no": 1,
+        "module_id": "MOD-ONB-DOMAIN",
+        "planned_hours": 4.0,
+        "completed_hours": 0.0,
+        "planned_start": "2026-11-09",
+        "planned_end": "2026-11-13",
+        "rubric_id": "RUB-MOD-ONB-DOMAIN-v2",
+        "reviewer_role": "SME",
+        "status": "planned"
+      },
+      {
+        "sequence_no": 2,
+        "module_id": "MOD-ONB-JAVA",
+        "planned_hours": 10.0,
+        "completed_hours": 10.0,
+        "planned_start": "2026-11-16",
+        "planned_end": "2026-11-27",
+        "rubric_id": "RUB-MOD-ONB-JAVA-v2",
+        "reviewer_role": "SME",
+        "status": "completed"
+      },
+      {
+        "sequence_no": 3,
+        "module_id": "MOD-ONB-SPRING",
+        "planned_hours": 10.0,
+        "completed_hours": 10.0,
+        "planned_start": "2026-11-30",
+        "planned_end": "2026-12-04",
+        "rubric_id": "RUB-MOD-ONB-SPRING-v2",
+        "reviewer_role": "SME",
+        "status": "completed"
+      },
+      {
+        "sequence_no": 4,
+        "module_id": "MOD-ONB-TEST",
+        "planned_hours": 8.0,
+        "completed_hours": 0.0,
+        "planned_start": "2026-12-07",
+        "planned_end": "2026-12-18",
+        "rubric_id": "RUB-MOD-ONB-TEST-v2",
+        "reviewer_role": "SME",
+        "status": "planned"
+      },
+      {
+        "sequence_no": 5,
+        "module_id": "MOD-ONB-AWS",
+        "planned_hours": 12.0,
+        "completed_hours": 0.0,
+        "planned_start": "2026-12-21",
+        "planned_end": "2027-01-01",
+        "rubric_id": "RUB-MOD-ONB-AWS-v2",
+        "reviewer_role": "SME",
+        "status": "planned"
+      },
+      {
+        "sequence_no": 6,
+        "module_id": "MOD-ONB-KAFKA",
+        "planned_hours": 10.0,
+        "completed_hours": 0.0,
+        "planned_start": "2027-01-04",
+        "planned_end": "2027-01-08",
+        "rubric_id": "RUB-MOD-ONB-KAFKA-v2",
+        "reviewer_role": "SME",
+        "status": "planned"
+      },
+      {
+        "sequence_no": 7,
+        "module_id": "MOD-ONB-SEC",
+        "planned_hours": 6.0,
+        "completed_hours": 0.0,
+        "planned_start": "2027-01-11",
+        "planned_end": "2027-01-15",
+        "rubric_id": "RUB-MOD-ONB-SEC-v2",
+        "reviewer_role": "SME",
+        "status": "planned"
+      },
+      {
+        "sequence_no": 8,
+        "module_id": "MOD-ONB-OBS",
+        "planned_hours": 10.0,
+        "completed_hours": 0.0,
+        "planned_start": "2027-01-18",
+        "planned_end": "2027-01-29",
+        "rubric_id": "RUB-MOD-ONB-OBS-v2",
+        "reviewer_role": "SME",
+        "status": "planned"
+      }
+    ],
+    "module_changes": [
+      {
+        "module_id": "MOD-ONB-DOMAIN",
+        "new_end": "2027-01-01",
+        "new_start": "2026-12-14",
+        "old_end": "2026-11-13",
+        "old_start": "2026-11-09",
+        "shift_days": 35
+      },
+      {
+        "module_id": "MOD-ONB-TEST",
+        "new_end": "2027-02-05",
+        "new_start": "2027-01-04",
+        "old_end": "2026-12-18",
+        "old_start": "2026-12-07",
+        "shift_days": 28
+      },
+      {
+        "module_id": "MOD-ONB-AWS",
+        "new_end": "2027-04-02",
+        "new_start": "2027-02-08",
+        "old_end": "2027-01-01",
+        "old_start": "2026-12-21",
+        "shift_days": 49
+      },
+      {
+        "module_id": "MOD-ONB-KAFKA",
+        "new_end": "2027-05-21",
+        "new_start": "2027-04-05",
+        "old_end": "2027-01-08",
+        "old_start": "2027-01-04",
+        "shift_days": 91
+      },
+      {
+        "module_id": "MOD-ONB-SEC",
+        "new_end": "2027-06-18",
+        "new_start": "2027-05-24",
+        "old_end": "2027-01-15",
+        "old_start": "2027-01-11",
+        "shift_days": 133
+      },
+      {
+        "module_id": "MOD-ONB-OBS",
+        "new_end": "2027-08-06",
+        "new_start": "2027-06-21",
+        "old_end": "2027-01-29",
+        "old_start": "2027-01-18",
+        "shift_days": 154
+      }
+    ]
+  },
+  "case_2_promotion": {
+    "plan_id": "PLAN-EMP-2045-PROMOTION-v1",
+    "employee_id": "EMP-2045",
+    "track": "promotion",
+    "total_hours": 62.0,
+    "completed_hours": 44.0,
+    "remaining_hours": 18.0,
+    "module_count": 7,
+    "before_disruption": {
+      "start_date": "2026-11-16",
+      "end_date": "2027-01-29",
+      "status": "approved (v1)"
+    },
+    "after_disruption": {
+      "timeline_id": "TL-45d391caccfa",
+      "effective_from": "2027-01-04",
+      "weekly_learning_hours": 1.5,
+      "new_end_date": "2027-03-26",
+      "end_shift_days": 56,
+      "feasibility": {
+        "hard_deadline": null,
+        "new_end_date": "2027-03-26",
+        "options": [
+          "Move the hard deadline to 2027-03-26 and re-approve with the business sponsor.",
+          "Descope or split the assignment: MOD-PRM-GOV."
+        ],
+        "remaining_hours": 18.0,
+        "required_weekly_hours": null,
+        "status": "FEASIBLE"
+      },
+      "invariants": {
+        "capacity_positive": true,
+        "completed_preserved": true,
+        "hard_deadline_met": true,
+        "prerequisites_intact": true
+      },
+      "completed_preserved": [
+        {
+          "completed_hours": 12.0,
+          "module_id": "MOD-PRM-ARCH",
+          "planned_end": "2026-11-27",
+          "planned_start": "2026-11-16"
+        },
+        {
+          "completed_hours": 6.0,
+          "module_id": "MOD-PRM-COMM",
+          "planned_end": "2026-12-04",
+          "planned_start": "2026-11-30"
+        },
+        {
+          "completed_hours": 10.0,
+          "module_id": "MOD-PRM-DELIVERY",
+          "planned_end": "2026-12-18",
+          "planned_start": "2026-12-07"
+        },
+        {
+          "completed_hours": 8.0,
+          "module_id": "MOD-PRM-LEAD",
+          "planned_end": "2027-01-08",
+          "planned_start": "2027-01-04"
+        },
+        {
+          "completed_hours": 6.0,
+          "module_id": "MOD-PRM-MENTOR",
+          "planned_end": "2027-01-29",
+          "planned_start": "2027-01-25"
+        }
+      ],
+      "approval_status": "PENDING"
+    },
+    "modules": [
+      {
+        "sequence_no": 1,
+        "module_id": "MOD-PRM-ARCH",
+        "planned_hours": 12.0,
+        "completed_hours": 12.0,
+        "planned_start": "2026-11-16",
+        "planned_end": "2026-11-27",
+        "rubric_id": "RUB-MOD-PRM-ARCH-v2",
+        "reviewer_role": "manager",
+        "status": "completed"
+      },
+      {
+        "sequence_no": 2,
+        "module_id": "MOD-PRM-COMM",
+        "planned_hours": 6.0,
+        "completed_hours": 6.0,
+        "planned_start": "2026-11-30",
+        "planned_end": "2026-12-04",
+        "rubric_id": "RUB-MOD-PRM-COMM-v2",
+        "reviewer_role": "manager",
+        "status": "completed"
+      },
+      {
+        "sequence_no": 3,
+        "module_id": "MOD-PRM-DELIVERY",
+        "planned_hours": 10.0,
+        "completed_hours": 10.0,
+        "planned_start": "2026-12-07",
+        "planned_end": "2026-12-18",
+        "rubric_id": "RUB-MOD-PRM-DELIVERY-v2",
+        "reviewer_role": "manager",
+        "status": "completed"
+      },
+      {
+        "sequence_no": 4,
+        "module_id": "MOD-PRM-GOV",
+        "planned_hours": 12.0,
+        "completed_hours": 0.0,
+        "planned_start": "2026-12-21",
+        "planned_end": "2027-01-01",
+        "rubric_id": "RUB-MOD-PRM-GOV-v2",
+        "reviewer_role": "manager",
+        "status": "planned"
+      },
+      {
+        "sequence_no": 5,
+        "module_id": "MOD-PRM-LEAD",
+        "planned_hours": 8.0,
+        "completed_hours": 8.0,
+        "planned_start": "2027-01-04",
+        "planned_end": "2027-01-08",
+        "rubric_id": "RUB-MOD-PRM-LEAD-v2",
+        "reviewer_role": "manager",
+        "status": "completed"
+      },
+      {
+        "sequence_no": 6,
+        "module_id": "MOD-PRM-FIN",
+        "planned_hours": 8.0,
+        "completed_hours": 2.0,
+        "planned_start": "2027-01-11",
+        "planned_end": "2027-01-22",
+        "rubric_id": "RUB-MOD-PRM-FIN-v2",
+        "reviewer_role": "manager",
+        "status": "in_progress"
+      },
+      {
+        "sequence_no": 7,
+        "module_id": "MOD-PRM-MENTOR",
+        "planned_hours": 6.0,
+        "completed_hours": 6.0,
+        "planned_start": "2027-01-25",
+        "planned_end": "2027-01-29",
+        "rubric_id": "RUB-MOD-PRM-MENTOR-v2",
+        "reviewer_role": "manager",
+        "status": "completed"
+      }
+    ],
+    "module_changes": [
+      {
+        "module_id": "MOD-PRM-GOV",
+        "new_end": "2027-02-26",
+        "new_start": "2027-01-04",
+        "old_end": "2027-01-01",
+        "old_start": "2026-12-21",
+        "shift_days": 14
+      },
+      {
+        "module_id": "MOD-PRM-FIN",
+        "new_end": "2027-03-26",
+        "new_start": "2027-03-01",
+        "old_end": "2027-01-22",
+        "old_start": "2027-01-11",
+        "shift_days": 49
+      }
+    ]
+  },
+  "case_3_poc_shift": {
+    "plan_id": "PLAN-EMP-3077-POC-v1",
+    "employee_id": "EMP-3077",
+    "track": "poc",
+    "total_hours": 48.0,
+    "completed_hours": 28.0,
+    "remaining_hours": 20.0,
+    "module_count": 6,
+    "before_disruption": {
+      "start_date": "2026-11-02",
+      "end_date": "2026-12-25",
+      "status": "approved (v1)"
+    },
+    "after_disruption": {
+      "timeline_id": "TL-bb7f6c775e7b",
+      "effective_from": "2026-12-07",
+      "weekly_learning_hours": 1.5,
+      "new_end_date": "2027-03-12",
+      "end_shift_days": 77,
+      "feasibility": {
+        "hard_deadline": "2026-12-28",
+        "new_end_date": "2027-03-12",
+        "options": [
+          "Increase weekly learning hours to 6.67 to meet the 2026-12-28 deadline.",
+          "Move the hard deadline to 2027-03-12 and re-approve with the business sponsor.",
+          "Descope or split the assignment: MOD-POC-SYNAPSE.",
+          "Keep the deadline and escalate a 20.0-hour capacity gap to the delivery manager."
+        ],
+        "remaining_hours": 20.0,
+        "required_weekly_hours": 6.67,
+        "status": "INFEASIBLE"
+      },
+      "invariants": {
+        "capacity_positive": true,
+        "completed_preserved": true,
+        "hard_deadline_met": false,
+        "prerequisites_intact": true
+      },
+      "completed_preserved": [
+        {
+          "completed_hours": 6.0,
+          "module_id": "MOD-POC-AZURE",
+          "planned_end": "2026-11-06",
+          "planned_start": "2026-11-02"
+        },
+        {
+          "completed_hours": 10.0,
+          "module_id": "MOD-POC-ADF",
+          "planned_end": "2026-11-20",
+          "planned_start": "2026-11-09"
+        },
+        {
+          "completed_hours": 8.0,
+          "module_id": "MOD-POC-DBRICKS",
+          "planned_end": "2026-11-27",
+          "planned_start": "2026-11-23"
+        }
+      ],
+      "approval_status": "PENDING"
+    },
+    "modules": [
+      {
+        "sequence_no": 1,
+        "module_id": "MOD-POC-AZURE",
+        "planned_hours": 6.0,
+        "completed_hours": 6.0,
+        "planned_start": "2026-11-02",
+        "planned_end": "2026-11-06",
+        "rubric_id": "RUB-MOD-POC-AZURE-v2",
+        "reviewer_role": "SME",
+        "status": "completed"
+      },
+      {
+        "sequence_no": 2,
+        "module_id": "MOD-POC-ADF",
+        "planned_hours": 10.0,
+        "completed_hours": 10.0,
+        "planned_start": "2026-11-09",
+        "planned_end": "2026-11-20",
+        "rubric_id": "RUB-MOD-POC-ADF-v2",
+        "reviewer_role": "SME",
+        "status": "completed"
+      },
+      {
+        "sequence_no": 3,
+        "module_id": "MOD-POC-DBRICKS",
+        "planned_hours": 8.0,
+        "completed_hours": 8.0,
+        "planned_start": "2026-11-23",
+        "planned_end": "2026-11-27",
+        "rubric_id": "RUB-MOD-POC-DBRICKS-v2",
+        "reviewer_role": "SME",
+        "status": "completed"
+      },
+      {
+        "sequence_no": 4,
+        "module_id": "MOD-POC-SYNAPSE",
+        "planned_hours": 8.0,
+        "completed_hours": 4.0,
+        "planned_start": "2026-11-30",
+        "planned_end": "2026-12-11",
+        "rubric_id": "RUB-MOD-POC-SYNAPSE-v2",
+        "reviewer_role": "SME",
+        "status": "in_progress"
+      },
+      {
+        "sequence_no": 5,
+        "module_id": "MOD-POC-DELIVERY",
+        "planned_hours": 8.0,
+        "completed_hours": 0.0,
+        "planned_start": "2026-12-14",
+        "planned_end": "2026-12-18",
+        "rubric_id": "RUB-MOD-POC-DELIVERY-v2",
+        "reviewer_role": "SME",
+        "status": "planned"
+      },
+      {
+        "sequence_no": 6,
+        "module_id": "MOD-POC-PBI",
+        "planned_hours": 8.0,
+        "completed_hours": 0.0,
+        "planned_start": "2026-12-21",
+        "planned_end": "2026-12-25",
+        "rubric_id": "RUB-MOD-POC-PBI-v2",
+        "reviewer_role": "SME",
+        "status": "planned"
+      }
+    ],
+    "module_changes": [
+      {
+        "module_id": "MOD-POC-SYNAPSE",
+        "new_end": "2026-12-25",
+        "new_start": "2026-12-07",
+        "old_end": "2026-12-11",
+        "old_start": "2026-11-30",
+        "shift_days": 7
+      },
+      {
+        "module_id": "MOD-POC-DELIVERY",
+        "new_end": "2027-01-29",
+        "new_start": "2026-12-28",
+        "old_end": "2026-12-18",
+        "old_start": "2026-12-14",
+        "shift_days": 14
+      },
+      {
+        "module_id": "MOD-POC-PBI",
+        "new_end": "2027-03-12",
+        "new_start": "2027-02-01",
+        "old_end": "2026-12-25",
+        "old_start": "2026-12-21",
+        "shift_days": 42
+      }
+    ]
+  }
+}

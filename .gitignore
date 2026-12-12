@@ -31,9 +31,7 @@ dist/
 data/runtime/
 data/synthetic/
 !data/synthetic/.gitkeep
-artifacts/*
-!artifacts/sample_outputs/
-!artifacts/sample_outputs/**
+artifacts/
 *.duckdb
 *.duckdb.wal
 *.sqlite

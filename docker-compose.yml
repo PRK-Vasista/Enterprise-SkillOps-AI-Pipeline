@@ -18,7 +18,7 @@ services:
   # FastAPI backend (Swagger UI at http://localhost:8000/docs)
   api:
     image: enterprise-skillops-ai-pipeline:latest
-    command: ["python", "-m", "uvicorn", "ld_platform.api.app:app", "--host", "0.0.0.0", "--port", "8000"]
+    command: ["python", "-m", "uvicorn", "skillops.api.app:app", "--host", "0.0.0.0", "--port", "8000"]
     ports:
       - "8000:8000"
     environment:
@@ -47,7 +47,7 @@ services:
       [
         "streamlit",
         "run",
-        "src/ld_platform/ui/app.py",
+        "src/skillops/ui/app.py",
         "--server.address=0.0.0.0",
         "--server.port=8501",
         "--server.headless=true"

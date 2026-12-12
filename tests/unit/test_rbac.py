@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from ld_platform.governance.rbac import mask_email
+from skillops.governance.rbac import mask_email
 
 
 def test_employee_can_only_view_own_plan(seeded):
