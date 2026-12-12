@@ -1,0 +1,120 @@
+services:
+  # One-shot initializer: seeds Bronze/Silver/OLAP/Vector/OLTP deterministically
+  # before API and UI start, preventing DuckDB/SQLite startup lock races.
+  seed:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: enterprise-skillops-ai-pipeline:latest
+    command: ["python", "scripts/seed_synthetic_data.py"]
+    environment:
+      LD_DATA_DIR: /app/data/runtime
+      LD_SYNTHETIC_DIR: /app/data/synthetic
+      LD_CONFIG_DIR: /app/config
+    volumes:
+      - ld_runtime_data:/app/data
+    restart: "no"
+
+  # FastAPI backend (Swagger UI at http://localhost:8000/docs)
+  api:
+    image: enterprise-skillops-ai-pipeline:latest
+    command: ["python", "-m", "uvicorn", "ld_platform.api.app:app", "--host", "0.0.0.0", "--port", "8000"]
+    ports:
+      - "8000:8000"
+    environment:
+      LD_DATA_DIR: /app/data/runtime
+      LD_SYNTHETIC_DIR: /app/data/synthetic
+      LD_CONFIG_DIR: /app/config
+      LD_API_HOST: 0.0.0.0
+      LD_API_PORT: 8000
+    volumes:
+      - ld_runtime_data:/app/data
+    depends_on:
+      seed:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
+    restart: unless-stopped
+
+  # Streamlit interactive demo UI (http://localhost:8501)
+  ui:
+    image: enterprise-skillops-ai-pipeline:latest
+    command:
+      [
+        "streamlit",
+        "run",
+        "src/ld_platform/ui/app.py",
+        "--server.address=0.0.0.0",
+        "--server.port=8501",
+        "--server.headless=true"
+      ]
+    ports:
+      - "8501:8501"
+    environment:
+      LD_DATA_DIR: /app/data/runtime
+      LD_SYNTHETIC_DIR: /app/data/synthetic
+      LD_CONFIG_DIR: /app/config
+    volumes:
+      - ld_runtime_data:/app/data
+    depends_on:
+      seed:
+        condition: service_completed_successfully
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8501/_stcore/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 15s
+    restart: unless-stopped
+
+  # On-demand automated test suite (isolated from live runtime volume)
+  # Usage: docker compose --profile test run --rm tests
+  tests:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: enterprise-skillops-ai-pipeline:latest
+    profiles: ["test"]
+    command: ["python", "-m", "pytest", "-q"]
+    tmpfs:
+      - /tmp
+    environment:
+      LD_DATA_DIR: /tmp/ld-test-runtime
+      LD_SYNTHETIC_DIR: /tmp/ld-test-synthetic
+      LD_CONFIG_DIR: /app/config
+
+  # On-demand batch refresh job
+  # Usage: docker compose --profile ops run --rm batch
+  batch:
+    image: enterprise-skillops-ai-pipeline:latest
+    profiles: ["ops"]
+    command: ["python", "scripts/run_batch.py"]
+    environment:
+      LD_DATA_DIR: /app/data/runtime
+      LD_SYNTHETIC_DIR: /app/data/synthetic
+      LD_CONFIG_DIR: /app/config
+    volumes:
+      - ld_runtime_data:/app/data
+
+  # On-demand clean reset of demo runtime data
+  # Usage: docker compose --profile ops run --rm reset
+  reset:
+    image: enterprise-skillops-ai-pipeline:latest
+    profiles: ["ops"]
+    command: ["python", "scripts/seed_synthetic_data.py", "--force"]
+    environment:
+      LD_DATA_DIR: /app/data/runtime
+      LD_SYNTHETIC_DIR: /app/data/synthetic
+      LD_CONFIG_DIR: /app/config
+    volumes:
+      - ld_runtime_data:/app/data
+
+volumes:
+  ld_runtime_data:
+
