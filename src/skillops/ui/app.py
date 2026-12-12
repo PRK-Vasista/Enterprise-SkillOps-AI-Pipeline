@@ -88,7 +88,8 @@ def visible_employee_ids() -> list[str]:
 
 def plan_options() -> list[dict]:
     plans = container.plans.list_plans()
-    return [plan for plan in plans if rbac.can_view_plan(role, actor_id, plan)]
+    visible = [plan for plan in plans if rbac.can_view_plan(role, actor_id, plan)]
+    return sorted(visible, key=lambda p: (p.get("employee_id", ""), p.get("plan_id", "")))
 
 
 def page_overview() -> None:
@@ -236,7 +237,7 @@ def page_plans() -> None:
         st.warning("No plans are visible to this actor.")
         return
     labels = {
-        f"{option['employee_id']} | {option['track']} | {option['status']}": option["plan_id"]
+        f"{option['plan_id']} — {option.get('full_name', option['employee_id'])} ({option['track']} | {option['status']})": option["plan_id"]
         for option in options
     }
     selected = st.selectbox("Plan", list(labels.keys()))
@@ -302,7 +303,7 @@ def page_plans() -> None:
                 scores = {}
                 for criterion in rubric["criteria"]:
                     scores[criterion["criterion_id"]] = st.slider(
-                        f"{criterion['criterion_id']} - {criterion.get('description', '')} (weight {criterion['weight']})",
+                        f"{criterion['criterion_id']} - {criterion.get('name') or criterion.get('description', '')} (weight {criterion['weight']})",
                         min_value=1.0,
                         max_value=5.0,
                         value=4.0,
@@ -370,8 +371,12 @@ def page_scheduling() -> None:
     st.subheader("Emit schedule change")
     options = [plan for plan in plan_options() if plan["status"] in {"approved", "change_pending_approval"}]
     if options and can("can_approve_plan"):
-        labels = {f"{plan['employee_id']} | {plan['track']}": plan["plan_id"] for plan in options}
+        labels = {
+            f"{plan['plan_id']} — {plan.get('full_name', plan['employee_id'])} ({plan['track']})": plan
+            for plan in options
+        }
         selected = st.selectbox("Plan for event", list(labels.keys()))
+        selected_plan = labels[selected]
         with st.form("event_form"):
             effective_from = st.date_input("Effective from")
             weekly_hours = st.number_input("Weekly learning hours", min_value=0.5, max_value=40.0, value=1.5, step=0.5)
@@ -386,8 +391,8 @@ def page_scheduling() -> None:
                 from skillops.core.models import ScheduleChangedEvent
 
                 event = ScheduleChangedEvent(
-                    employee_id=selected.split(" | ")[0],
-                    plan_id=labels[selected],
+                    employee_id=selected_plan["employee_id"],
+                    plan_id=selected_plan["plan_id"],
                     effective_from=effective_from,
                     weekly_learning_hours=weekly_hours,
                     reason=reason,
