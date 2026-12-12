@@ -124,6 +124,11 @@ def ceil_div(numerator: float, denominator: float) -> int:
 
 
 def mask_email(value: str | None) -> str | None:
+    """
+    Purpose: Redact an email address local-part while preserving the first character and domain.
+    Inputs: value (str | None).
+    Outputs: str | None masked email.
+    """
     if not value or "@" not in value:
         return value
     local, domain = value.split("@", 1)
@@ -132,6 +137,11 @@ def mask_email(value: str | None) -> str | None:
 
 
 def mask_phone(value: str | None) -> str | None:
+    """
+    Purpose: Redact a phone number leaving only the trailing four digits visible.
+    Inputs: value (str | None).
+    Outputs: str | None masked phone string.
+    """
     if not value:
         return value
     digits = re.sub(r"\D", "", value)
@@ -149,6 +159,11 @@ PII_PATTERNS = {
 
 
 def scan_pii(text: str | None) -> dict[str, int]:
+    """
+    Purpose: Scan free text against configured regex patterns (EMAIL, PHONE, AADHAAR, PAN) and return hit counts.
+    Inputs: text (str | None).
+    Outputs: dict[str, int] mapping PII category label to match count.
+    """
     if not text:
         return {}
     found: dict[str, int] = {}
@@ -160,6 +175,11 @@ def scan_pii(text: str | None) -> dict[str, int]:
 
 
 def mask_pii(text: str | None) -> str:
+    """
+    Purpose: Replace detected EMAIL, PHONE, AADHAAR, and PAN patterns in free text with bracketed category tags.
+    Inputs: text (str | None).
+    Outputs: str redacted text safe for logs, quarantine previews, and vector indexing.
+    """
     if not text:
         return text or ""
     masked = text
@@ -169,6 +189,11 @@ def mask_pii(text: str | None) -> str:
 
 
 def chunk_text(text: str, max_chars: int = 700, overlap: int = 80) -> list[str]:
+    """
+    Purpose: Split normalized text into overlapping word-boundary chunks for vector indexing.
+    Inputs: text (str), max_chars (int, default 700), overlap (int, default 80).
+    Outputs: list[str] non-empty text chunks.
+    """
     text = re.sub(r"\s+", " ", text or "").strip()
     if not text:
         return []

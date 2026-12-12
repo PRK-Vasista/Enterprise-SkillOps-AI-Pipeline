@@ -3,11 +3,19 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from ld_platform.utils import json_dumps, sha256_text, utcnow_iso, write_json
+from ld_platform.exceptions import StorageError
+from ld_platform.logging_config import get_logger
+from ld_platform.utils import json_dumps, read_json, sha256_text, utcnow_iso, write_json
+
+logger = get_logger(__name__)
 
 
 class BronzeStore:
-    """Immutable-ish raw landing zone. Records are content addressed and never updated in place."""
+    """
+    Purpose: Content-addressed immutable raw landing zone (Bronze layer) preserving exact source provenance.
+    Inputs: root (Path) directory for Bronze JSON envelopes.
+    Outputs: BronzeStore supporting idempotent write and read by URI.
+    """
 
     def __init__(self, root: Path):
         self.root = Path(root)
@@ -22,6 +30,11 @@ class BronzeStore:
         source_record_id: str | None = None,
         correlation_id: str | None = None,
     ) -> tuple[str, str]:
+        """
+        Purpose: Write a raw source record envelope to Bronze using its SHA-256 hash as a content-addressed filename.
+        Inputs: entity_type (str), payload (dict[str, Any]), optional source_system, source_record_id, correlation_id.
+        Outputs: tuple[str, str] containing (bronze_file_uri, sha256_digest).
+        """
         digest = sha256_text(json_dumps(payload))
         day = utcnow_iso()[:10]
         relative = Path(entity_type) / day / f"{digest}.json"
@@ -35,11 +48,22 @@ class BronzeStore:
             "record_hash": digest,
             "payload": payload,
         }
-        if not target.exists():
-            write_json(target, envelope)
+        try:
+            if not target.exists():
+                write_json(target, envelope)
+        except OSError as exc:
+            logger.exception("Failed writing Bronze record for %s (%s): %s", entity_type, source_record_id, exc)
+            raise StorageError(f"Unable to persist Bronze record: {exc}") from exc
         return str(target), digest
 
     def read(self, uri: str) -> dict[str, Any]:
-        from ld_platform.utils import read_json
-
-        return read_json(Path(uri), {})
+        """
+        Purpose: Read a previously landed Bronze JSON envelope from disk.
+        Inputs: uri (str) filesystem path returned by write().
+        Outputs: dict[str, Any] envelope contents or empty dict if not found.
+        """
+        try:
+            return read_json(Path(uri), {})
+        except Exception as exc:
+            logger.warning("Failed reading Bronze record at %s: %s", uri, exc)
+            raise StorageError(f"Unable to read Bronze record: {exc}") from exc

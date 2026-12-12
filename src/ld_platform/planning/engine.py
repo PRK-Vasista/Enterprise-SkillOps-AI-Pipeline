@@ -7,14 +7,24 @@ import networkx as nx
 
 from ld_platform.audit import AuditService
 from ld_platform.db import Database
+from ld_platform.exceptions import ValidationError
 from ld_platform.features.compute import FeatureEngine
+from ld_platform.logging_config import get_logger
 from ld_platform.planning.rubrics import active_rubric, score_evaluation
 from ld_platform.planning.scheduler import Scheduler
 from ld_platform.settings import Settings
 from ld_platform.utils import json_dumps, json_loads, new_id, parse_date, utcnow_iso
 
+logger = get_logger(__name__)
+
 
 class PlanService:
+    """
+    Purpose: Generate prerequisite-ordered personalized learning plans, manage HITL approvals, track progress, score rubrics, and support snapshot rollback.
+    Inputs: db (Database), settings (Settings), feature_engine (FeatureEngine), scheduler (Scheduler), audit (AuditService).
+    Outputs: PlanService governing the full learning plan lifecycle across Onboarding, Promotion, and PoC tracks.
+    """
+
     def __init__(
         self,
         db: Database,
@@ -36,10 +46,16 @@ class PlanService:
         as_of: date | str | None = None,
         created_by: str = "EMP-7001",
     ) -> dict[str, Any]:
+        """
+        Purpose: Draft a deterministic, DAG-ordered learning plan with active rubrics and initial v1 snapshot for an employee.
+        Inputs: employee_id (str), as_of (date | str | None), created_by (str actor ID).
+        Outputs: dict[str, Any] hydrated draft plan in 'pending_approval' state; raises ValidationError if no modules cover gaps.
+        """
         context = self.feature_engine.planning_context(employee_id, as_of)
         modules, warnings = self._select_modules(context)
         if not modules:
-            raise ValueError("No active learning modules cover the identified gaps")
+            logger.warning("Plan generation found no active modules for employee_id=%s", employee_id)
+            raise ValidationError("No active learning modules cover the identified gaps")
         assignment = context["assignment"]
         start_date = self._start_date(context)
         weekly_hours = float(self.policy.get("default_weekly_hours", 6.0))
@@ -249,6 +265,11 @@ class PlanService:
         return parsed
 
     def get_plan(self, plan_id: str) -> dict[str, Any] | None:
+        """
+        Purpose: Hydrate a learning plan with its ordered modules, rubric evaluations, approvals, and versioned timelines.
+        Inputs: plan_id (str).
+        Outputs: dict[str, Any] | None complete plan payload.
+        """
         plan = self.db.query_one(
             """
             SELECT p.*, e.full_name, e.department, e.job_level
@@ -310,6 +331,11 @@ class PlanService:
         return plan
 
     def list_plans(self, employee_id: str | None = None) -> list[dict[str, Any]]:
+        """
+        Purpose: List summary rows for all learning plans or plans belonging to a single employee.
+        Inputs: employee_id (str | None).
+        Outputs: list[dict[str, Any]] ordered by created_at descending.
+        """
         if employee_id:
             rows = self.db.query(
                 """
@@ -338,9 +364,14 @@ class PlanService:
         role: str = "manager",
         comments: str = "",
     ) -> dict[str, Any]:
+        """
+        Purpose: Record human-in-the-loop (HITL) approval on a draft plan, transition status to 'approved', and log audit event.
+        Inputs: plan_id (str), approver_id (str), role (str), comments (str).
+        Outputs: dict[str, Any] updated approved plan; raises ValidationError if plan does not exist.
+        """
         plan = self.db.query_one("SELECT * FROM plans WHERE plan_id=?", (plan_id,))
         if not plan:
-            raise ValueError(f"Unknown plan: {plan_id}")
+            raise ValidationError(f"Unknown plan: {plan_id}")
         if plan["status"] == "approved":
             return self.get_plan(plan_id) or {}
         approval_id = new_id("APR")
@@ -372,6 +403,7 @@ class PlanService:
             details={"approval_id": approval_id, "comments": comments},
             before=plan,
         )
+        logger.info("Plan approved: plan_id=%s approver=%s role=%s", plan_id, approver_id, role, extra={"actor_id": approver_id, "actor_role": role})
         return self.get_plan(plan_id) or {}
 
     def mark_progress(
@@ -383,12 +415,17 @@ class PlanService:
         actor_id: str = "EMP-5001",
         actor_role: str = "SME",
     ) -> dict[str, Any]:
+        """
+        Purpose: Record completed hours on a planned module (capped at planned_hours) and trigger completion audit/evaluation.
+        Inputs: plan_id (str), module_id (str), completed_hours (float), actor_id (str), actor_role (str).
+        Outputs: dict[str, Any] refreshed plan payload; raises ValidationError if module not in plan.
+        """
         module = self.db.query_one(
             "SELECT * FROM plan_modules WHERE plan_id=? AND module_id=?",
             (plan_id, module_id),
         )
         if not module:
-            raise ValueError(f"Unknown plan module: {plan_id}/{module_id}")
+            raise ValidationError(f"Unknown plan module: {plan_id}/{module_id}")
         planned = float(module["planned_hours"])
         completed = max(0.0, min(float(completed_hours), planned))
         status = "completed" if completed >= planned else ("in_progress" if completed > 0 else "planned")
@@ -420,15 +457,20 @@ class PlanService:
         evidence_uri: str | None = None,
         comments: str = "",
     ) -> dict[str, Any]:
+        """
+        Purpose: Score a module evaluation against its active rubric, persist reviewer sign-off, and record an audit event.
+        Inputs: plan_id (str), module_id (str), scores (dict[str, float]), reviewer_id, reviewer_role, evidence_uri, comments.
+        Outputs: dict[str, Any] completed evaluation record with weighted total_score and passed flag.
+        """
         evaluation = self.db.query_one(
             "SELECT * FROM evaluations WHERE plan_id=? AND module_id=?",
             (plan_id, module_id),
         )
         if not evaluation:
-            raise ValueError(f"Unknown evaluation: {plan_id}/{module_id}")
+            raise ValidationError(f"Unknown evaluation: {plan_id}/{module_id}")
         rubric_id = evaluation.get("rubric_id")
         if not rubric_id:
-            raise ValueError(f"Evaluation {evaluation['evaluation_id']} has no rubric")
+            raise ValidationError(f"Evaluation {evaluation['evaluation_id']} has no rubric")
         result = score_evaluation(self.db, rubric_id, scores)
         rubric = self.db.query_one("SELECT * FROM rubric_templates WHERE rubric_id=?", (rubric_id,))
         sign_off = {
@@ -492,6 +534,11 @@ class PlanService:
         )
 
     def seed_progress(self, plan_id: str, progress: dict[str, float]) -> dict[str, Any]:
+        """
+        Purpose: Apply initial module progress hours in bulk for deterministic demo seeding.
+        Inputs: plan_id (str), progress (dict[str, float] mapping module_id -> completed_hours).
+        Outputs: dict[str, Any] updated plan payload.
+        """
         for module_id, completed_hours in progress.items():
             self.mark_progress(plan_id, module_id, completed_hours)
         return self.get_plan(plan_id) or {}
@@ -505,15 +552,21 @@ class PlanService:
         actor_role: str = "lnd_partner",
         comments: str = "",
     ) -> dict[str, Any]:
+        """
+        Purpose: Non-destructively restore a prior immutable plan snapshot as a newly incremented plan version with full audit trail.
+        Inputs: plan_id (str), target_version (int), actor_id (str), actor_role (str), comments (str).
+        Outputs: dict[str, Any] restored plan payload; raises ValidationError if plan or snapshot version does not exist.
+        """
         plan = self.db.query_one("SELECT * FROM plans WHERE plan_id=?", (plan_id,))
         if not plan:
-            raise ValueError(f"Unknown plan: {plan_id}")
+            raise ValidationError(f"Unknown plan: {plan_id}")
         row = self.db.query_one(
             "SELECT * FROM plan_versions WHERE plan_id=? AND version=?",
             (plan_id, target_version),
         )
         if not row:
-            raise ValueError(f"Unknown plan version: {plan_id}/v{target_version}")
+            raise ValidationError(f"Unknown plan version: {plan_id}/v{target_version}")
+        logger.info("Rolling back plan_id=%s to target_version=%d", plan_id, target_version, extra={"actor_id": actor_id, "actor_role": actor_role})
         snapshot = json_loads(row["snapshot_json"], {})
         for module in snapshot.get("modules", []):
             self.db.execute(

@@ -10,6 +10,7 @@ from ld_platform.features.store import FeatureStore
 from ld_platform.governance.rbac import RBACService
 from ld_platform.ingestion.documents import DocumentIndexer
 from ld_platform.ingestion.seed import SyntheticSeeder
+from ld_platform.logging_config import configure_logging, get_logger
 from ld_platform.observability.drift import DriftService
 from ld_platform.observability.metrics import MetricsService
 from ld_platform.orchestration.pipeline import PipelineService
@@ -24,13 +25,21 @@ from ld_platform.storage.silver import SilverWriter
 from ld_platform.storage.vector import VectorStore
 from ld_platform.versioning.registry import VersionRegistry
 
+logger = get_logger(__name__)
+
 
 class ServiceContainer:
-    """Wires the modular monolith. One container per process or test."""
+    """
+    Purpose: Wire and own all platform storage adapters, engines, governance services, and pipeline orchestrator.
+    Inputs: settings (Settings | None) runtime path and policy configuration.
+    Outputs: ServiceContainer instance ready for API, UI, CLI, or test execution.
+    """
 
     def __init__(self, settings: Settings | None = None):
         self.settings = settings or get_settings()
         self.settings.ensure_dirs()
+        configure_logging(self.settings.log_level, self.settings.data_dir / "logs")
+        logger.info("Initializing ServiceContainer (data_dir=%s)", self.settings.data_dir)
         self.db = Database(self.settings.sqlite_path)
         self.audit = AuditService(self.db)
         self.bronze = BronzeStore(self.settings.data_dir / "bronze")
@@ -68,22 +77,45 @@ class ServiceContainer:
 
     @property
     def vector(self) -> VectorStore | None:
+        """
+        Purpose: Lazily initialize and return the local ChromaDB vector store, degrading gracefully if unavailable.
+        Inputs: None.
+        Outputs: VectorStore | None (sets _vector_error and logs warning on initialization failure).
+        """
         if self._vector is None and self._vector_error is None:
             try:
                 self._vector = VectorStore(self.settings.chroma_path, self.settings.vector_collection)
             except Exception as exc:  # pragma: no cover - fallback only when chroma is unavailable
                 self._vector_error = str(exc)
+                logger.warning("ChromaDB vector store unavailable; falling back to keyword search: %s", exc)
         return self._vector
 
     @property
     def documents(self) -> DocumentIndexer:
+        """
+        Purpose: Lazily initialize and return the access-controlled document indexer.
+        Inputs: None.
+        Outputs: DocumentIndexer wired to SQLite and VectorStore.
+        """
         if self._documents is None:
             self._documents = DocumentIndexer(self.db, self.vector)
         return self._documents
 
     def bootstrap(self, force: bool = False) -> dict[str, Any]:
+        """
+        Purpose: Run the full end-to-end seed, quality, feature, planning, OLAP, vector, and drift pipeline.
+        Inputs: force (bool) whether to wipe existing runtime tables and reseed from scratch.
+        Outputs: dict[str, Any] pipeline execution summary with stage results.
+        """
+        logger.info("Running pipeline bootstrap (force=%s)", force)
         return self.pipeline.run(force_seed=force, as_of=self.settings.demo_as_of)
 
     def ensure_bootstrapped(self) -> None:
+        """
+        Purpose: Bootstrap runtime data automatically if the operational SQLite database has no employees yet.
+        Inputs: None.
+        Outputs: None (seeds database in place when empty).
+        """
         if self.db.count("employees") == 0:
+            logger.info("Empty runtime database detected; auto-bootstrapping synthetic data")
             self.bootstrap(force=False)

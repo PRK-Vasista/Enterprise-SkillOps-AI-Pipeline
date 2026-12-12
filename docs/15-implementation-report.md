@@ -8,7 +8,7 @@
 
 ## 1. Executive Status
 
-The platform is implemented as a modular monolith with a FastAPI REST API, a Streamlit interactive UI, cross-platform Docker Compose orchestration, and **35 passing automated tests**. It runs 100% locally with open-source software and requires no paid APIs or external model downloads.
+The platform is implemented as a modular monolith with a FastAPI REST API, a Streamlit interactive UI, cross-platform Docker Compose orchestration, PII-redacting structured logging (`logging_config.py`), typed domain exceptions (`exceptions.py`), and **39 passing automated tests**. It runs 100% locally with open-source software and requires no paid APIs or external model downloads.
 
 | Pillar / Area | Status | Evidence |
 |---|---|---|
@@ -75,7 +75,7 @@ The platform is implemented as a modular monolith with a FastAPI REST API, a Str
 
 ## 4. Automated Test Evidence
 
-`docker compose --profile test run --rm tests` (clean `python:3.11-slim` container) -> **35 passed**.
+`docker compose --profile test run --rm tests` (clean `python:3.11-slim` container) -> **39 passed**.
 
 Coverage areas:
 - **Quality (`test_quality.py`):** Pass/quarantine counts, quarantine reason codes, Silver exclusion, masked previews, Bronze raw provenance.

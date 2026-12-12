@@ -11,7 +11,11 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 
 class Settings(BaseSettings):
-    """Runtime settings. Every path can be overridden with an LD_* env var."""
+    """
+    Purpose: Centralized runtime settings loaded from environment variables (LD_*) or defaults.
+    Inputs: Optional environment overrides (LD_DATA_DIR, LD_CONFIG_DIR, LD_LOG_LEVEL, etc.).
+    Outputs: Settings instance resolving SQLite, DuckDB, ChromaDB, Bronze, and log directories.
+    """
 
     model_config = SettingsConfigDict(env_prefix="LD_", env_file=".env", extra="ignore")
 
@@ -43,6 +47,11 @@ class Settings(BaseSettings):
         return self.data_dir / self.chroma_dirname
 
     def ensure_dirs(self) -> None:
+        """
+        Purpose: Create all required runtime, bronze, quarantine, exports, logs, and Chroma directories if absent.
+        Inputs: None.
+        Outputs: None.
+        """
         for path in (
             self.data_dir,
             self.data_dir / "bronze",
@@ -55,6 +64,11 @@ class Settings(BaseSettings):
             path.mkdir(parents=True, exist_ok=True)
 
     def load_yaml(self, filename: str) -> dict:
+        """
+        Purpose: Load and parse a YAML policy file from the configured config directory.
+        Inputs: filename (str, e.g. 'roles.yaml').
+        Outputs: dict parsed YAML contents or empty dict if file does not exist.
+        """
         path = self.config_dir / filename
         if not path.exists():
             return {}
@@ -63,6 +77,11 @@ class Settings(BaseSettings):
 
 
 def get_settings() -> Settings:
+    """
+    Purpose: Instantiate Settings, ensure runtime directories exist, and return the active configuration.
+    Inputs: None.
+    Outputs: Settings.
+    """
     settings = Settings()
     settings.ensure_dirs()
     return settings

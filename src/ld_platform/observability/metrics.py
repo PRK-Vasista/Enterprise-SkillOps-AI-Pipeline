@@ -10,6 +10,12 @@ from ld_platform.settings import Settings
 
 
 class MetricsService:
+    """
+    Purpose: Aggregate platform health, data quality, feature parity, plan/timeline statuses, drift, and run logs for dashboards.
+    Inputs: db (Database), settings (Settings), features (FeatureStore), plans (PlanService), drift (DriftService).
+    Outputs: MetricsService exposing consolidated observability snapshots.
+    """
+
     def __init__(
         self,
         db: Database,
@@ -25,6 +31,11 @@ class MetricsService:
         self.drift = drift
 
     def dashboard(self) -> dict[str, Any]:
+        """
+        Purpose: Compile real-time counts, quality pass rate, feature parity status, drift metrics, and recent stage logs.
+        Inputs: None.
+        Outputs: dict[str, Any] dashboard payload served by GET /dashboard and Streamlit Overview.
+        """
         quality_rows = self.db.query(
             "SELECT status, COUNT(*) AS count FROM quality_results GROUP BY status"
         )

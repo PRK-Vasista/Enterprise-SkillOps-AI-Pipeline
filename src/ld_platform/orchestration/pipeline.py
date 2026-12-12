@@ -7,9 +7,11 @@ from typing import Any, Callable
 
 from ld_platform.audit import AuditService
 from ld_platform.db import Database
+from ld_platform.exceptions import PipelineExecutionError
 from ld_platform.features.store import FeatureStore
 from ld_platform.ingestion.documents import DocumentIndexer
 from ld_platform.ingestion.seed import SyntheticSeeder
+from ld_platform.logging_config import get_logger
 from ld_platform.models import ScheduleChangedEvent
 from ld_platform.observability.drift import DriftService
 from ld_platform.planning.engine import PlanService
@@ -61,7 +63,16 @@ CASES = [
 ]
 
 
+logger = get_logger(__name__)
+
+
 class PipelineService:
+    """
+    Purpose: Automate the 8-stage end-to-end data & feature workflow with stage-level run logs, timing, and failure handling.
+    Inputs: All platform service dependencies wired by ServiceContainer.
+    Outputs: PipelineService executing seed -> quality -> features -> plans -> vectors -> OLAP -> versions -> drift.
+    """
+
     def __init__(
         self,
         db: Database,
@@ -97,8 +108,19 @@ class PipelineService:
         as_of: date | str | None = None,
         include_events: bool = True,
     ) -> dict[str, Any]:
+        """
+        Purpose: Execute all 8 pipeline stages sequentially, recording run_logs and raising PipelineExecutionError on failure.
+        Inputs: force_seed (bool), as_of (date | str | None), include_events (bool).
+        Outputs: dict[str, Any] run summary with run_id, correlation_id, stage results, and overall status.
+        """
         run_id = new_id("RUN")
         correlation_id = new_id("CORR")
+        logger.info(
+            "Pipeline run started (force_seed=%s, include_events=%s)",
+            force_seed,
+            include_events,
+            extra={"run_id": run_id, "correlation_id": correlation_id},
+        )
         summary: dict[str, Any] = {
             "run_id": run_id,
             "correlation_id": correlation_id,
@@ -159,6 +181,7 @@ class PipelineService:
         )
         summary["finished_at"] = utcnow_iso()
         summary["status"] = "SUCCESS"
+        logger.info("Pipeline run completed successfully", extra={"run_id": run_id, "correlation_id": correlation_id})
         return summary
 
     def _stage(
@@ -202,7 +225,19 @@ class PipelineService:
             },
         )
         if status == "FAILED":
-            raise RuntimeError(f"Pipeline stage {stage} failed: {message}") from None
+            logger.error(
+                "Pipeline stage failed: stage=%s error=%s",
+                stage,
+                error_code,
+                extra={"run_id": run_id, "correlation_id": correlation_id, "stage": stage, "duration_ms": duration_ms},
+            )
+            raise PipelineExecutionError(stage, message or error_code or "unknown error", run_id=run_id) from None
+        logger.info(
+            "Pipeline stage succeeded: stage=%s rows_out=%d",
+            stage,
+            rows_out,
+            extra={"run_id": run_id, "correlation_id": correlation_id, "stage": stage, "duration_ms": duration_ms},
+        )
         return result
 
     def _rows_out(self, result: Any) -> int:

@@ -3,10 +3,19 @@ from __future__ import annotations
 from typing import Any
 
 from ld_platform.db import Database
+from ld_platform.logging_config import get_logger
 from ld_platform.utils import json_dumps, new_id, sha256_text, utcnow_iso
+
+logger = get_logger(__name__)
 
 
 class AuditService:
+    """
+    Purpose: Persist and query append-only governance audit events for approvals, mutations, and quarantine actions.
+    Inputs: db (Database) operational SQLite store.
+    Outputs: AuditService recording hashed before/after snapshots and actor metadata.
+    """
+
     def __init__(self, db: Database):
         self.db = db
 
@@ -25,13 +34,19 @@ class AuditService:
         after: Any = None,
         correlation_id: str | None = None,
     ) -> str:
+        """
+        Purpose: Append an immutable audit event with actor attribution, correlation ID, and state hashes.
+        Inputs: actor_id, actor_role, action, entity_type, entity_id, optional purpose/outcome/details/before/after/correlation_id.
+        Outputs: str unique audit event_id.
+        """
         event_id = new_id("AUD")
+        corr_id = correlation_id or new_id("COR")
         self.db.insert(
             "audit_events",
             {
                 "event_id": event_id,
                 "timestamp": utcnow_iso(),
-                "correlation_id": correlation_id or new_id("COR"),
+                "correlation_id": corr_id,
                 "actor_id": actor_id,
                 "actor_role": actor_role,
                 "action": action,
@@ -44,9 +59,22 @@ class AuditService:
                 "details_json": json_dumps(details or {}),
             },
         )
+        logger.debug(
+            "Audit recorded action=%s entity=%s:%s outcome=%s",
+            action,
+            entity_type,
+            entity_id,
+            outcome,
+            extra={"correlation_id": corr_id, "actor_id": actor_id, "actor_role": actor_role},
+        )
         return event_id
 
     def list_events(self, limit: int = 100) -> list[dict[str, Any]]:
+        """
+        Purpose: Retrieve the most recent audit trail entries in reverse chronological order.
+        Inputs: limit (int, default 100) maximum number of events to return.
+        Outputs: list[dict[str, Any]] audit event records.
+        """
         return self.db.query(
             "SELECT * FROM audit_events ORDER BY timestamp DESC LIMIT ?",
             (limit,),

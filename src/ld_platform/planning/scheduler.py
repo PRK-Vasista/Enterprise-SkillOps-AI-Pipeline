@@ -3,11 +3,16 @@ from __future__ import annotations
 from datetime import date, timedelta
 from typing import Any
 
+from ld_platform.exceptions import ValidationError
 from ld_platform.utils import week_start
 
 
 class Scheduler:
-    """Continuous hour allocation across weeks with optional blackout weeks."""
+    """
+    Purpose: Allocate ordered module hours continuously across working weeks respecting weekly capacity and blackout weeks.
+    Inputs: None (stateless scheduling engine).
+    Outputs: Scheduler producing start/end dates and summary metrics.
+    """
 
     def schedule(
         self,
@@ -17,8 +22,13 @@ class Scheduler:
         blackout_weeks: set[date] | None = None,
         capacity_overrides: dict[date, float] | None = None,
     ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+        """
+        Purpose: Map prerequisite-ordered modules onto calendar weeks given weekly study capacity and optional overrides.
+        Inputs: modules (list[dict]), start_date (date), weekly_hours (float > 0), blackout_weeks, capacity_overrides.
+        Outputs: tuple[list[dict], dict] containing per-module date assignments and overall schedule summary.
+        """
         if weekly_hours <= 0:
-            raise ValueError("weekly_hours must be positive")
+            raise ValidationError("weekly_hours must be positive")
         blackout_weeks = set(blackout_weeks or set())
         capacity_overrides = dict(capacity_overrides or {})
         current_week = week_start(start_date)
@@ -79,7 +89,11 @@ class Scheduler:
     def normalize(
         self, schedule: list[dict[str, Any]], start_date: date, weekly_hours: float
     ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
-        """Remove display overlaps while preserving total planned end dates."""
+        """
+        Purpose: Remove visual date overlaps between consecutive modules on weekdays while preserving planned end dates.
+        Inputs: schedule (list[dict]), start_date (date), weekly_hours (float).
+        Outputs: tuple[list[dict], dict] normalized schedule rows and updated summary metrics.
+        """
         previous_end: date | None = None
         for row in schedule:
             row_start = date.fromisoformat(row["planned_start"])

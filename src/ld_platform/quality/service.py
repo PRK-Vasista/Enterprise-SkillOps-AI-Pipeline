@@ -6,6 +6,7 @@ from pydantic import BaseModel, ValidationError
 
 from ld_platform.audit import AuditService
 from ld_platform.db import Database
+from ld_platform.logging_config import get_logger
 from ld_platform.models import IngestionBatch, model_payload
 from ld_platform.quality.gates import GateFailure, QualityGates
 from ld_platform.settings import Settings
@@ -66,9 +67,16 @@ BATCH_ATTRS = {
 }
 
 ENTITY_ORDER = list(BATCH_ATTRS.keys())
+logger = get_logger(__name__)
 
 
 class QualityService:
+    """
+    Purpose: Orchestrate Bronze landing, schema/quality gate evaluation, Silver promotion, and masked quarantine routing.
+    Inputs: db (Database), settings (Settings), bronze (BronzeStore), silver (SilverWriter), audit (AuditService).
+    Outputs: QualityService ensuring invalid or PII-exposed records never corrupt Silver tables.
+    """
+
     def __init__(
         self,
         db: Database,
@@ -94,6 +102,11 @@ class QualityService:
         actor_role: str = "lnd_partner",
         correlation_id: str | None = None,
     ) -> dict[str, Any]:
+        """
+        Purpose: Ingest a multi-entity IngestionBatch in dependency order through Bronze, QualityGates, and Silver/Quarantine.
+        Inputs: batch (IngestionBatch), source_system (str), actor_id (str), actor_role (str), correlation_id (str | None).
+        Outputs: dict[str, Any] aggregate pass/quarantine totals and per-entity breakdown.
+        """
         counts = {"pass": 0, "quarantine": 0, "by_entity": {}}
         for entity_type in ENTITY_ORDER:
             items = getattr(batch, BATCH_ATTRS[entity_type], [])
@@ -114,6 +127,12 @@ class QualityService:
                     counts["quarantine"] += 1
                     entity_counts["quarantine"] += 1
             counts["by_entity"][entity_type] = entity_counts
+        logger.info(
+            "Quality batch ingestion finished: pass=%d quarantine=%d source=%s",
+            counts["pass"],
+            counts["quarantine"],
+            source_system,
+        )
         return counts
 
     def ingest_raw(
@@ -126,6 +145,11 @@ class QualityService:
         actor_role: str = "lnd_partner",
         correlation_id: str | None = None,
     ) -> dict[str, Any]:
+        """
+        Purpose: Ingest an untyped raw dictionary record through Bronze and all validation gates.
+        Inputs: entity_type (str), payload (dict[str, Any]), source_system, actor_id, actor_role, correlation_id.
+        Outputs: dict[str, Any] PASS or QUARANTINE decision payload.
+        """
         return self.ingest_entity(
             entity_type,
             payload,
@@ -145,6 +169,11 @@ class QualityService:
         actor_role: str,
         correlation_id: str | None = None,
     ) -> dict[str, Any]:
+        """
+        Purpose: Land a single record in Bronze, validate schema and G1-G10 rules, and route to Silver or Quarantine.
+        Inputs: entity_type (str), item (BaseModel | dict[str, Any]), source_system, actor_id, actor_role, correlation_id.
+        Outputs: dict[str, Any] status ('PASS'|'QUARANTINE'), record_id, and reason_codes if quarantined.
+        """
         if isinstance(item, BaseModel):
             payload = model_payload(item)
         else:
@@ -337,6 +366,13 @@ class QualityService:
             after={"payload_hash": record_hash},
             correlation_id=correlation_id,
         )
+        logger.warning(
+            "Quarantined %s record=%s reasons=%s",
+            entity_type,
+            source_record_id,
+            reason_codes,
+            extra={"correlation_id": correlation_id, "actor_id": actor_id, "actor_role": actor_role},
+        )
         return {
             "status": "QUARANTINE",
             "entity_type": entity_type,
@@ -357,6 +393,11 @@ class QualityService:
         return preview
 
     def quality_summary(self) -> dict[str, Any]:
+        """
+        Purpose: Aggregate quality pass/quarantine totals, per-entity counts, and quarantine reason distributions.
+        Inputs: None.
+        Outputs: dict[str, Any] with keys totals, by_entity, and quarantine_reasons.
+        """
         rows = self.db.query(
             "SELECT status, COUNT(*) AS count FROM quality_results GROUP BY status ORDER BY status"
         )

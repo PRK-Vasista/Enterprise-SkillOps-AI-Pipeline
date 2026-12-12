@@ -6,14 +6,24 @@ from typing import Any
 
 from ld_platform.audit import AuditService
 from ld_platform.db import Database
+from ld_platform.exceptions import ValidationError
+from ld_platform.logging_config import get_logger
 from ld_platform.models import ScheduleChangedEvent
 from ld_platform.planning.engine import PlanService
 from ld_platform.planning.scheduler import Scheduler
 from ld_platform.settings import Settings
 from ld_platform.utils import json_dumps, json_loads, new_id, parse_date, utcnow_iso, week_start
 
+logger = get_logger(__name__)
+
 
 class ScheduleService:
+    """
+    Purpose: Manage idempotent schedule-change outbox events, DAG-preserving timeline recalculations, versioned diffs, and HITL approvals.
+    Inputs: db (Database), settings (Settings), plan_service (PlanService), scheduler (Scheduler), audit (AuditService).
+    Outputs: ScheduleService handling dynamic timeline updates and hard-deadline infeasibility escalation.
+    """
+
     def __init__(
         self,
         db: Database,
@@ -29,12 +39,18 @@ class ScheduleService:
         self.audit = audit
 
     def emit(self, event: ScheduleChangedEvent, *, actor_id: str = "EMP-2001", actor_role: str = "manager") -> dict[str, Any]:
+        """
+        Purpose: Persist a ScheduleChanged event idempotently to event_outbox and process it into a pending timeline proposal.
+        Inputs: event (ScheduleChangedEvent), actor_id (str), actor_role (str).
+        Outputs: dict[str, Any] with event_id, status, idempotent_replay flag, and generated timeline proposal.
+        """
         idempotency_key = (
             f"schedule:{event.plan_id}:{event.effective_from.isoformat()}:"
             f"{event.weekly_learning_hours}:{event.reason}"
         )
         existing = self.db.query_one("SELECT * FROM event_outbox WHERE idempotency_key=?", (idempotency_key,))
         if existing:
+            logger.info("Idempotent replay suppressed for event_id=%s plan_id=%s", existing["event_id"], event.plan_id)
             return {
                 "event_id": existing["event_id"],
                 "status": existing["status"],
@@ -69,9 +85,14 @@ class ScheduleService:
         return {"event_id": event_id, "status": "PROCESSED", "timeline": processed, "idempotent_replay": False}
 
     def process_event(self, event_id: str) -> dict[str, Any]:
+        """
+        Purpose: Consume a pending outbox event, recalculate timelines, and mark FAILED with retry_count++ on exception.
+        Inputs: event_id (str).
+        Outputs: dict[str, Any] generated timeline proposal payload; raises ValidationError if event_id unknown.
+        """
         event = self.db.query_one("SELECT * FROM event_outbox WHERE event_id=?", (event_id,))
         if not event:
-            raise ValueError(f"Unknown event: {event_id}")
+            raise ValidationError(f"Unknown event: {event_id}")
         if event["status"] == "PROCESSED":
             timeline = self.db.query_one(
                 "SELECT * FROM timeline_versions WHERE source_event_id=? ORDER BY created_at DESC LIMIT 1",
@@ -82,6 +103,7 @@ class ScheduleService:
         try:
             timeline = self.handle_schedule_change(ScheduleChangedEvent(**payload), event_id=event_id)
         except Exception as exc:
+            logger.error("Schedule event %s failed during processing: %s", event_id, exc)
             self.db.execute(
                 "UPDATE event_outbox SET status='FAILED', retry_count=retry_count+1 WHERE event_id=?",
                 (event_id,),
@@ -104,10 +126,20 @@ class ScheduleService:
         return timeline
 
     def process_pending_events(self) -> list[dict[str, Any]]:
+        """
+        Purpose: Process all PENDING events in event_outbox in chronological order.
+        Inputs: None.
+        Outputs: list[dict[str, Any]] processed timeline payloads.
+        """
         rows = self.db.query("SELECT event_id FROM event_outbox WHERE status='PENDING' ORDER BY occurred_at")
         return [self.process_event(row["event_id"]) for row in rows]
 
     def retry_failed_events(self) -> list[dict[str, Any]]:
+        """
+        Purpose: Re-queue and attempt reprocessing of all FAILED outbox events, capturing per-event outcomes without crashing.
+        Inputs: None.
+        Outputs: list[dict[str, Any]] retry results (processed timelines or FAILED error summaries).
+        """
         rows = self.db.query("SELECT event_id FROM event_outbox WHERE status='FAILED' ORDER BY occurred_at")
         results: list[dict[str, Any]] = []
         for row in rows:
@@ -115,21 +147,27 @@ class ScheduleService:
             try:
                 results.append(self.process_event(row["event_id"]))
             except Exception as exc:
+                logger.warning("Retry failed for outbox event_id=%s: %s", row["event_id"], exc)
                 results.append({"event_id": row["event_id"], "status": "FAILED", "error": str(exc)})
         return results
 
     def handle_schedule_change(self, event: ScheduleChangedEvent, *, event_id: str | None = None) -> dict[str, Any]:
+        """
+        Purpose: Recalculate remaining module dates under new weekly capacity while preserving completed modules, prerequisites, and hard-deadline checks.
+        Inputs: event (ScheduleChangedEvent), event_id (str | None outbox reference).
+        Outputs: dict[str, Any] persisted PENDING timeline version with versioned diff and escalation options if infeasible.
+        """
         plan = self.db.query_one("SELECT * FROM plans WHERE plan_id=?", (event.plan_id,))
         if not plan:
-            raise ValueError(f"Unknown plan: {event.plan_id}")
+            raise ValidationError(f"Unknown plan: {event.plan_id}")
         if plan["status"] not in {"approved", "change_pending_approval"}:
-            raise ValueError("Schedule changes can only be applied to an approved plan")
+            raise ValidationError("Schedule changes can only be applied to an approved plan")
         modules = self.db.query(
             "SELECT * FROM plan_modules WHERE plan_id=? ORDER BY sequence_no",
             (event.plan_id,),
         )
         if not modules:
-            raise ValueError("Plan has no modules")
+            raise ValidationError("Plan has no modules")
         old_end = max(parse_date(module["planned_end"]) for module in modules if module["planned_end"])
         completed = [
             module for module in modules if float(module.get("completed_hours") or 0) >= float(module["planned_hours"])
@@ -314,9 +352,14 @@ class ScheduleService:
         role: str = "manager",
         comments: str = "",
     ) -> dict[str, Any]:
+        """
+        Purpose: Apply an approved PENDING timeline proposal to plan_modules/evaluations, increment plan_version, and save an immutable snapshot.
+        Inputs: timeline_id (str), approver_id (str), role (str), comments (str).
+        Outputs: dict[str, Any] newly versioned plan snapshot; raises ValidationError if timeline not found.
+        """
         timeline = self.db.query_one("SELECT * FROM timeline_versions WHERE timeline_id=?", (timeline_id,))
         if not timeline:
-            raise ValueError(f"Unknown timeline: {timeline_id}")
+            raise ValidationError(f"Unknown timeline: {timeline_id}")
         if timeline["approval_status"] == "APPROVED":
             return self.plan_service.get_plan(timeline["plan_id"]) or {}
         snapshot = json_loads(timeline["snapshot_json"], {})
@@ -389,6 +432,7 @@ class ScheduleService:
             before=timeline,
             after=plan_snapshot,
         )
+        logger.info("Timeline approved: timeline_id=%s plan_id=%s new_version=%d", timeline_id, timeline["plan_id"], new_version, extra={"actor_id": approver_id, "actor_role": role})
         return plan_snapshot
 
     def reject_timeline(
@@ -398,9 +442,14 @@ class ScheduleService:
         role: str = "manager",
         comments: str = "",
     ) -> dict[str, Any]:
+        """
+        Purpose: Reject a PENDING timeline proposal, keeping the existing approved plan dates unchanged with an audit record.
+        Inputs: timeline_id (str), approver_id (str), role (str), comments (str).
+        Outputs: dict[str, Any] updated REJECTED timeline record; raises ValidationError if timeline not found.
+        """
         timeline = self.db.query_one("SELECT * FROM timeline_versions WHERE timeline_id=?", (timeline_id,))
         if not timeline:
-            raise ValueError(f"Unknown timeline: {timeline_id}")
+            raise ValidationError(f"Unknown timeline: {timeline_id}")
         approval_id = new_id("APR")
         self.db.insert(
             "approvals",
@@ -430,13 +479,24 @@ class ScheduleService:
             purpose="schedule_change",
             details={"timeline_id": timeline_id, "comments": comments},
         )
+        logger.info("Timeline rejected: timeline_id=%s plan_id=%s", timeline_id, timeline["plan_id"], extra={"actor_id": approver_id, "actor_role": role})
         return self.get_timeline(timeline_id) or {}
 
     def get_timeline(self, timeline_id: str) -> dict[str, Any] | None:
+        """
+        Purpose: Fetch a single versioned timeline proposal with decoded diff and snapshot JSON.
+        Inputs: timeline_id (str).
+        Outputs: dict[str, Any] | None.
+        """
         timeline = self.db.query_one("SELECT * FROM timeline_versions WHERE timeline_id=?", (timeline_id,))
         return self._timeline_payload(timeline) if timeline else None
 
     def list_timelines(self, plan_id: str) -> list[dict[str, Any]]:
+        """
+        Purpose: List all timeline versions generated for a learning plan ordered newest first.
+        Inputs: plan_id (str).
+        Outputs: list[dict[str, Any]] timeline payloads.
+        """
         rows = self.db.query(
             "SELECT * FROM timeline_versions WHERE plan_id=? ORDER BY version DESC",
             (plan_id,),

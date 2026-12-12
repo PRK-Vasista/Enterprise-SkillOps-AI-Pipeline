@@ -12,6 +12,12 @@ from ld_platform.utils import json_loads, parse_date, scan_pii
 
 @dataclass
 class GateFailure:
+    """
+    Purpose: Structured record representing a single failed quality or privacy gate check.
+    Inputs: gate_id (str), reason_code (str), message (str), details (dict[str, Any]).
+    Outputs: GateFailure dataclass serialized into quarantine_records and quality_results.
+    """
+
     gate_id: str
     reason_code: str
     message: str
@@ -23,7 +29,11 @@ def _failure(gate_id: str, reason_code: str, message: str, **details: Any) -> Ga
 
 
 class QualityGates:
-    """Deterministic quality gates G1-G10 from docs/05."""
+    """
+    Purpose: Execute deterministic pre-Silver validation gates (mandatory fields, PII exposure, referential integrity, business rules, DAG cycles).
+    Inputs: db (Database), rules (dict[str, Any] loaded from quality_rules.yaml), as_of (date).
+    Outputs: QualityGates returning structured GateFailure lists without mutating Silver.
+    """
 
     def __init__(self, db: Database, rules: dict[str, Any], as_of: date):
         self.db = db
@@ -31,9 +41,19 @@ class QualityGates:
         self.as_of = as_of
 
     def required_fields(self, entity_type: str) -> list[str]:
+        """
+        Purpose: Look up configured mandatory fields for a given entity type.
+        Inputs: entity_type (str).
+        Outputs: list[str] required column names.
+        """
         return list((self.rules.get("required_fields", {}) or {}).get(entity_type, []))
 
     def check_required(self, entity_type: str, data: dict[str, Any]) -> list[GateFailure]:
+        """
+        Purpose: Verify all mandatory fields for the entity are present and non-empty (Gate G2).
+        Inputs: entity_type (str), data (dict[str, Any]).
+        Outputs: list[GateFailure].
+        """
         failures: list[GateFailure] = []
         missing = [
             field_name
@@ -47,6 +67,11 @@ class QualityGates:
         return failures
 
     def check_pii(self, entity_type: str, data: dict[str, Any]) -> list[GateFailure]:
+        """
+        Purpose: Scan free-text fields for exposed direct PII (emails, phones, PAN, Aadhaar) under Gate G6.
+        Inputs: entity_type (str), data (dict[str, Any]).
+        Outputs: list[GateFailure] with PII_EXPOSED reason code when matches are found.
+        """
         free_text_fields = list((self.rules.get("pii", {}) or {}).get("free_text_fields", []))
         if entity_type == "document":
             doc_type = str(data.get("doc_type", ""))
@@ -73,6 +98,11 @@ class QualityGates:
         return []
 
     def check_referential(self, entity_type: str, data: dict[str, Any]) -> list[GateFailure]:
+        """
+        Purpose: Verify foreign-key existence and active JD/rubric/module versions against Silver (Gate G3).
+        Inputs: entity_type (str), data (dict[str, Any]).
+        Outputs: list[GateFailure].
+        """
         failures: list[GateFailure] = []
         employee_id = data.get("employee_id")
         if entity_type == "employee":
@@ -215,6 +245,11 @@ class QualityGates:
         return failures
 
     def check_business_rules(self, entity_type: str, data: dict[str, Any]) -> list[GateFailure]:
+        """
+        Purpose: Enforce domain invariants including feedback conflict detection, date ordering, confidence thresholds, and DAG acyclicity (Gates G5/G9).
+        Inputs: entity_type (str), data (dict[str, Any]).
+        Outputs: list[GateFailure].
+        """
         failures: list[GateFailure] = []
         if entity_type == "resume":
             confidence = float(data.get("extraction_confidence") or 0)
@@ -331,6 +366,11 @@ class QualityGates:
         return failures
 
     def evaluate(self, entity_type: str, data: dict[str, Any]) -> list[GateFailure]:
+        """
+        Purpose: Run all configured quality and privacy gates sequentially for a candidate record.
+        Inputs: entity_type (str), data (dict[str, Any]).
+        Outputs: list[GateFailure] (empty list means PASS).
+        """
         failures: list[GateFailure] = []
         failures.extend(self.check_required(entity_type, data))
         failures.extend(self.check_pii(entity_type, data))

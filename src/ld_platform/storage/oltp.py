@@ -7,7 +7,11 @@ from ld_platform.utils import json_loads
 
 
 class OltpStore:
-    """Thin domain query layer over the SQLite operational store."""
+    """
+    Purpose: Thin domain query facade over operational SQLite (OLTP) tables for employees, plans, rubrics, and audit logs.
+    Inputs: db (Database) operational SQLite instance.
+    Outputs: OltpStore exposing typed read helpers for service and UI layers.
+    """
 
     def __init__(self, db: Database):
         self.db = db

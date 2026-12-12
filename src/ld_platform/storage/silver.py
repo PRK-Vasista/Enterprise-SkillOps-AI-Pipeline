@@ -5,6 +5,8 @@ from typing import Any
 from pydantic import BaseModel
 
 from ld_platform.db import Database
+from ld_platform.exceptions import ValidationError
+from ld_platform.logging_config import get_logger
 from ld_platform.models import (
     Appraisal,
     Assignment,
@@ -27,6 +29,8 @@ from ld_platform.models import (
     Week1Note,
     model_payload,
 )
+
+logger = get_logger(__name__)
 
 ENTITY_MODELS: dict[str, type[BaseModel]] = {
     "employee": Employee,
@@ -81,10 +85,24 @@ def _rename(data: dict[str, Any], mapping: dict[str, str]) -> dict[str, Any]:
 
 
 class SilverWriter:
+    """
+    Purpose: Persist quality-validated Pydantic domain models into conformed Silver SQLite tables.
+    Inputs: db (Database) operational/Silver SQLite connection wrapper.
+    Outputs: SilverWriter mapping validated domain entities to normalized relational rows.
+    """
+
     def __init__(self, db: Database):
         self.db = db
 
     def write(self, entity_type: str, model: BaseModel) -> dict[str, Any]:
+        """
+        Purpose: Normalize JSON/nested columns on a validated domain model and upsert it into its Silver table.
+        Inputs: entity_type (str canonical entity key), model (BaseModel validated Pydantic instance).
+        Outputs: dict[str, Any] normalized row payload persisted to Silver.
+        """
+        if entity_type not in TABLE_NAMES:
+            logger.error("Attempted Silver write for unsupported entity_type=%s", entity_type)
+            raise ValidationError(f"Unsupported Silver entity type: {entity_type}")
         table = TABLE_NAMES[entity_type]
         data = model_payload(model)
 

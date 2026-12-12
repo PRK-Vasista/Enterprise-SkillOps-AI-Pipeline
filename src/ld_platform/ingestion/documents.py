@@ -3,7 +3,10 @@ from __future__ import annotations
 from typing import Any
 
 from ld_platform.db import Database
+from ld_platform.logging_config import get_logger
 from ld_platform.storage.vector import VectorStore
+
+logger = get_logger(__name__)
 
 INDEXABLE_DOC_TYPES = {
     "job_description",
@@ -27,12 +30,24 @@ ROLE_ACCESS = {
 
 
 class DocumentIndexer:
+    """
+    Purpose: Index redacted Silver documents into ChromaDB and enforce role-based access-class filtering during search.
+    Inputs: db (Database), vector (VectorStore | None).
+    Outputs: DocumentIndexer supporting batch indexing and access-controlled semantic search.
+    """
+
     def __init__(self, db: Database, vector: VectorStore | None):
         self.db = db
         self.vector = vector
 
     def index_all(self, reset: bool = False) -> dict[str, Any]:
+        """
+        Purpose: Re-index all approved non-resume Silver documents (JDs, rubrics, briefs, KT notes) into ChromaDB.
+        Inputs: reset (bool) whether to drop and recreate the ChromaDB collection first.
+        Outputs: dict[str, Any] counts of documents_indexed, chunks, and vector_count.
+        """
         if self.vector is None:
+            logger.warning("Skipping vector indexing: VectorStore unavailable")
             return {"documents_indexed": 0, "chunks": 0, "vector_count": 0, "skipped": True}
         if reset:
             self.vector.reset()
@@ -59,6 +74,7 @@ class DocumentIndexer:
                 },
             )
             indexed += 1
+        logger.info("Indexed %d documents (%d chunks) into vector store", indexed, chunks)
         return {"documents_indexed": indexed, "chunks": chunks, "vector_count": self.vector.count()}
 
     def search(
@@ -69,6 +85,11 @@ class DocumentIndexer:
         employee_id: str | None = None,
         n_results: int = 5,
     ) -> list[dict[str, Any]]:
+        """
+        Purpose: Execute semantic document search filtered by caller role access class and employee ownership.
+        Inputs: query (str), role (str), employee_id (str | None), n_results (int).
+        Outputs: list[dict[str, Any]] authorized matching document chunks with similarity scores.
+        """
         if self.vector is None:
             return []
         allowed = ROLE_ACCESS.get(role, {"internal"})

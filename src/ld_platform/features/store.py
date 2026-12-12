@@ -6,12 +6,21 @@ from typing import Any
 from ld_platform.db import Database
 from ld_platform.features.compute import FeatureEngine
 from ld_platform.features.definitions import FEATURE_DEFINITIONS, FEATURE_VERSION
+from ld_platform.logging_config import get_logger
 from ld_platform.settings import Settings
 from ld_platform.storage.olap import OlapStore
 from ld_platform.utils import json_dumps, json_loads, parse_date, utcnow_iso
 
+logger = get_logger(__name__)
+
 
 class FeatureStore:
+    """
+    Purpose: Unified offline (DuckDB/Parquet) and online (SQLite) feature store preventing training-serving skew.
+    Inputs: db (Database), settings (Settings), olap (OlapStore), engine (FeatureEngine).
+    Outputs: FeatureStore providing registration, shared materialization, serving, and parity checks.
+    """
+
     def __init__(self, db: Database, settings: Settings, olap: OlapStore, engine: FeatureEngine):
         self.db = db
         self.settings = settings
@@ -20,10 +29,20 @@ class FeatureStore:
         self.register_definitions()
 
     def register_definitions(self) -> None:
+        """
+        Purpose: Persist all 24 feature metadata contracts into the SQLite feature_definitions registry.
+        Inputs: None.
+        Outputs: None.
+        """
         for definition in FEATURE_DEFINITIONS:
             self.db.insert("feature_definitions", definition)
 
     def refresh(self, as_of: date | str | None = None, employee_ids: list[str] | None = None) -> dict[str, Any]:
+        """
+        Purpose: Compute point-in-time features via the single shared FeatureEngine and materialize both online and offline stores.
+        Inputs: as_of (date | str | None), employee_ids (list[str] | None; defaults to all Silver employees).
+        Outputs: dict[str, Any] materialization counts and exported Parquet snapshot path.
+        """
         self.register_definitions()
         as_of_date = parse_date(as_of, self.settings.demo_as_of) or self.settings.demo_as_of
         if employee_ids is None:
@@ -60,6 +79,12 @@ class FeatureStore:
         self.olap.replace_offline_features(offline_rows)
         parquet_path = self.settings.data_dir / "exports" / "offline_features.parquet"
         self.olap.export_offline_parquet(parquet_path)
+        logger.info(
+            "Materialized %d features for %d employees (as_of=%s)",
+            online_count,
+            len(employee_ids),
+            as_of_date.isoformat(),
+        )
         return {
             "as_of": as_of_date.isoformat(),
             "employees": len(employee_ids),
@@ -69,6 +94,11 @@ class FeatureStore:
         }
 
     def get_online(self, employee_id: str) -> dict[str, Any]:
+        """
+        Purpose: Fetch low-latency materialized feature values for an employee from the SQLite online store.
+        Inputs: employee_id (str).
+        Outputs: dict[str, Any] containing employee_id, features dict, as_of, and computed_at.
+        """
         rows = self.db.query(
             """
             SELECT feature_name, value_json, computed_at, as_of
@@ -86,10 +116,20 @@ class FeatureStore:
         }
 
     def get_offline(self, employee_id: str, as_of: date | str | None = None) -> dict[str, Any]:
+        """
+        Purpose: Fetch point-in-time offline feature values for an employee from DuckDB.
+        Inputs: employee_id (str), as_of (date | str | None).
+        Outputs: dict[str, Any] mapping feature_name to value.
+        """
         as_of_date = parse_date(as_of, self.settings.demo_as_of) or self.settings.demo_as_of
         return self.olap.offline_features(employee_id, as_of_date.isoformat())
 
     def parity_report(self, employee_id: str, as_of: date | str | None = None) -> dict[str, Any]:
+        """
+        Purpose: Compare online SQLite and offline DuckDB feature values for an employee to detect training-serving skew.
+        Inputs: employee_id (str), as_of (date | str | None).
+        Outputs: dict[str, Any] parity report with status ('PASS'|'FAIL'), compared_features, and mismatches list.
+        """
         as_of_date = parse_date(as_of, self.settings.demo_as_of) or self.settings.demo_as_of
         online = self.get_online(employee_id)["features"]
         offline = self.get_offline(employee_id, as_of_date)
@@ -108,6 +148,11 @@ class FeatureStore:
         }
 
     def catalog(self) -> list[dict[str, Any]]:
+        """
+        Purpose: List all registered feature contracts with decoded source table metadata.
+        Inputs: None.
+        Outputs: list[dict[str, Any]] ordered feature definitions.
+        """
         rows = self.db.query("SELECT * FROM feature_definitions ORDER BY feature_name")
         for row in rows:
             row["source_tables"] = json_loads(row.pop("source_tables_json"), [])

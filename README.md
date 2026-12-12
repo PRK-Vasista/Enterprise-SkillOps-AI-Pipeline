@@ -18,7 +18,7 @@ Runs **100% locally and offline** across **Docker, Linux, macOS, and Windows** w
 
 - **Automated Data Quality & Quarantine Gates:** **256 PASS / 12 QUARANTINE** (`95.52%` pass rate) across PII exposure, feedback conflicts, schema errors, outdated JD versions, low extraction confidence, and prerequisite cycles (`EMP-4099` and malformed fixtures). Quarantined records never enter Silver and remain isolated with masked previews and raw Bronze provenance.
 - **Unified Feature Store & Safeguards:** **24 versioned features** computed through a single shared point-in-time transformation library (`0 / 11` offline/online parity failures), verified leakage canary (post-`as_of` outcomes never leak), capacity-only handling of leave/shifts, and descriptive fairness reporting (`PASS`).
-- **Automated Test Suite:** **35 / 35 Pytest tests passing** inside a clean `python:3.11-slim` Docker container.
+- **Automated Test Suite:** **39 / 39 Pytest tests passing** inside a clean `python:3.11-slim` Docker container (including PII-redacting structured logging & API error-handling tests).
 
 ---
 
@@ -42,7 +42,7 @@ Open:
 Additional Docker commands:
 
 ```bash
-# Run the full 35-test Pytest suite (isolated from live runtime volume)
+# Run the full 39-test Pytest suite (isolated from live runtime volume)
 docker compose --profile test run --rm tests
 
 # Run an on-demand batch feature/OLAP/drift refresh
@@ -205,7 +205,7 @@ Enterprise-SkillOps-AI-Pipeline/
 │   ├── storage/                Bronze, Silver, DuckDB OLAP, ChromaDB vector, SQLite OLTP
 │   ├── ui/                     Streamlit multi-page interactive console
 │   └── versioning/             Immutable manifests & plan snapshot registry
-└── tests/                      35 unit and integration tests
+└── tests/                      39 unit and integration tests
 ```
 
 ## Documentation

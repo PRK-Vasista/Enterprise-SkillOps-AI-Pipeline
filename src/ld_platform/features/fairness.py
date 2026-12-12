@@ -5,12 +5,21 @@ from typing import Any
 
 from ld_platform.db import Database
 from ld_platform.features.compute import FeatureEngine
+from ld_platform.logging_config import get_logger
 from ld_platform.planning.engine import PlanService
 from ld_platform.settings import Settings
 from ld_platform.utils import mean
 
+logger = get_logger(__name__)
+
 
 class FairnessService:
+    """
+    Purpose: Evaluate descriptive fairness parity across shift patterns and approved-leave cohorts with small-cell suppression.
+    Inputs: db (Database), settings (Settings), engine (FeatureEngine), plans (PlanService).
+    Outputs: FairnessService producing cohort disparity summaries under configured policy thresholds.
+    """
+
     def __init__(self, db: Database, settings: Settings, engine: FeatureEngine, plans: PlanService):
         self.db = db
         self.settings = settings
@@ -21,6 +30,11 @@ class FairnessService:
         self.small_cell = int(self.config.get("small_cell_suppression", 3))
 
     def report(self, as_of: date | str | None = None) -> dict[str, Any]:
+        """
+        Purpose: Compute group-level plan coverage, quality, and schedule feasibility gaps across shift/leave cohorts.
+        Inputs: as_of (date | str | None) point-in-time evaluation date.
+        Outputs: dict[str, Any] fairness report with status ('PASS'|'REVIEW'), gaps, and suppressed/eligible cohorts.
+        """
         employees = self.db.query(
             "SELECT employee_id, shift_pattern_id FROM employees WHERE status IN ('active','onboarding') ORDER BY employee_id"
         )
@@ -79,6 +93,7 @@ class FairnessService:
             gaps[metric] = gap
             if gap > self.threshold:
                 status = "REVIEW"
+        logger.info("Fairness parity report evaluated: status=%s gaps=%s", status, gaps)
         return {
             "as_of": str(as_of or self.settings.demo_as_of),
             "threshold": self.threshold,

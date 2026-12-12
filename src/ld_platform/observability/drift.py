@@ -5,8 +5,11 @@ from typing import Any
 import numpy as np
 
 from ld_platform.db import Database
+from ld_platform.logging_config import get_logger
 from ld_platform.settings import Settings
 from ld_platform.utils import json_loads, new_id, read_json, utcnow_iso, write_json
+
+logger = get_logger(__name__)
 
 
 def _psi(baseline: list[float], current: list[float], bins: int = 5) -> float:
@@ -27,6 +30,12 @@ def _psi(baseline: list[float], current: list[float], bins: int = 5) -> float:
 
 
 class DriftService:
+    """
+    Purpose: Monitor feature distribution drift via Population Stability Index (PSI) against a persisted baseline.
+    Inputs: db (Database), settings (Settings loading drift_thresholds.yaml).
+    Outputs: DriftService persisting STABLE / MONITOR / DRIFT metrics for observability and continual-learning triggers.
+    """
+
     def __init__(self, db: Database, settings: Settings):
         self.db = db
         self.settings = settings
@@ -34,10 +43,21 @@ class DriftService:
         self.baseline_path = settings.data_dir / "drift" / "baseline.json"
 
     def reset_baseline(self) -> None:
+        """
+        Purpose: Delete the saved PSI baseline JSON so the next evaluation initializes a fresh reference distribution.
+        Inputs: None.
+        Outputs: None.
+        """
         if self.baseline_path.exists():
             self.baseline_path.unlink()
+            logger.info("Reset PSI drift baseline at %s", self.baseline_path)
 
     def evaluate(self, window_start: str | None = None, window_end: str | None = None) -> list[dict[str, Any]]:
+        """
+        Purpose: Compute PSI across all numeric online features versus baseline and persist status metrics.
+        Inputs: window_start (str | None ISO date), window_end (str | None ISO date).
+        Outputs: list[dict[str, Any]] computed drift metrics (logs warnings on MONITOR/DRIFT).
+        """
         rows = self.db.query(
             "SELECT employee_id, feature_name, value_json FROM feature_online ORDER BY employee_id, feature_name"
         )
@@ -82,9 +102,19 @@ class DriftService:
             self.db.insert("drift_metrics", metric)
             metrics.append({**metric, "baseline_initialized": initialized})
         write_json(self.baseline_path, updated_baseline)
+        drifted = [m["feature_name"] for m in metrics if m["status"] != "STABLE"]
+        if drifted:
+            logger.warning("Feature drift detected (%d features): %s", len(drifted), drifted)
+        else:
+            logger.info("Drift evaluation complete: %d features STABLE", len(metrics))
         return metrics
 
     def latest(self) -> list[dict[str, Any]]:
+        """
+        Purpose: Return the most recent PSI drift record for each monitored feature.
+        Inputs: None.
+        Outputs: list[dict[str, Any]] ordered by feature_name.
+        """
         rows = self.db.query(
             "SELECT * FROM drift_metrics ORDER BY detected_at DESC LIMIT 100"
         )

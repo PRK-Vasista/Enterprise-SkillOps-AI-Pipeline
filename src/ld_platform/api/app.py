@@ -1,10 +1,12 @@
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
+import time
 from typing import Any
 
-from fastapi import Depends, FastAPI, Header, HTTPException, Query
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from ld_platform.api.schemas import (
     DocumentSearchRequest,
@@ -16,14 +18,23 @@ from ld_platform.api.schemas import (
     ScheduleEventRequest,
     TimelineDecisionRequest,
 )
+from ld_platform.exceptions import PlatformError
+from ld_platform.logging_config import get_logger
 from ld_platform.models import ScheduleChangedEvent
 from ld_platform.planning.rubrics import rubric_with_criteria
 from ld_platform.services import ServiceContainer
 from ld_platform.settings import Settings
-from ld_platform.utils import json_loads
+from ld_platform.utils import json_loads, new_id
+
+logger = get_logger(__name__)
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
+    """
+    Purpose: Build and configure the FastAPI application with CORS, request correlation/logging middleware, RBAC helpers, and domain exception handlers.
+    Inputs: settings (Settings | None) optional runtime configuration override.
+    Outputs: FastAPI ASGI application ready for Uvicorn or TestClient.
+    """
     container = ServiceContainer(settings)
 
     @asynccontextmanager
@@ -32,9 +43,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         yield
 
     app = FastAPI(
-        title="L&D Competency & Learning Plan Platform",
+        title="Enterprise-SkillOps-AI-Pipeline API",
         version="1.0.0",
-        description="Synthetic-data prototype for competency assessment, learning plans, rubrics and event-driven scheduling.",
+        description="End-to-end AI data & feature pipeline API for competency assessment, learning plans, rubrics, and event-driven scheduling.",
         lifespan=lifespan,
     )
     app.state.container = container
@@ -45,17 +56,122 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_headers=["*"],
     )
 
-    @app.exception_handler(PermissionError)
-    async def permission_error_handler(request, exc: PermissionError):
-        from fastapi.responses import JSONResponse
+    @app.middleware("http")
+    async def request_logging_middleware(request: Request, call_next):
+        correlation_id = request.headers.get("X-Correlation-Id") or new_id("REQ")
+        request.state.correlation_id = correlation_id
+        started = time.perf_counter()
+        actor_id = request.headers.get("X-Actor-Id", container.settings.demo_actor_id)
+        actor_role = request.headers.get("X-Actor-Role", container.settings.demo_actor_role)
+        try:
+            response = await call_next(request)
+        except Exception:
+            duration_ms = int((time.perf_counter() - started) * 1000)
+            logger.exception(
+                "Unhandled exception during %s %s",
+                request.method,
+                request.url.path,
+                extra={
+                    "correlation_id": correlation_id,
+                    "actor_id": actor_id,
+                    "actor_role": actor_role,
+                    "status_code": 500,
+                    "duration_ms": duration_ms,
+                },
+            )
+            return JSONResponse(
+                status_code=500,
+                content={
+                    "detail": "Internal server error",
+                    "error_code": "INTERNAL_ERROR",
+                    "correlation_id": correlation_id,
+                },
+                headers={"X-Correlation-Id": correlation_id},
+            )
+        duration_ms = int((time.perf_counter() - started) * 1000)
+        response.headers["X-Correlation-Id"] = correlation_id
+        logger.info(
+            "HTTP %s %s",
+            request.method,
+            request.url.path,
+            extra={
+                "correlation_id": correlation_id,
+                "actor_id": actor_id,
+                "actor_role": actor_role,
+                "status_code": response.status_code,
+                "duration_ms": duration_ms,
+            },
+        )
+        return response
 
-        return JSONResponse(status_code=403, content={"detail": str(exc)})
+    @app.exception_handler(PlatformError)
+    async def platform_error_handler(request: Request, exc: PlatformError):
+        correlation_id = getattr(request.state, "correlation_id", new_id("ERR"))
+        logger.warning(
+            "Domain error %s on %s %s: %s",
+            exc.error_code,
+            request.method,
+            request.url.path,
+            exc.message,
+            extra={"correlation_id": correlation_id, "status_code": exc.status_code},
+        )
+        return JSONResponse(
+            status_code=exc.status_code,
+            content=exc.to_dict(correlation_id=correlation_id),
+            headers={"X-Correlation-Id": correlation_id},
+        )
+
+    @app.exception_handler(PermissionError)
+    async def permission_error_handler(request: Request, exc: PermissionError):
+        correlation_id = getattr(request.state, "correlation_id", new_id("ERR"))
+        logger.warning(
+            "Permission denied on %s %s: %s",
+            request.method,
+            request.url.path,
+            exc,
+            extra={"correlation_id": correlation_id, "status_code": 403},
+        )
+        return JSONResponse(
+            status_code=403,
+            content={"detail": str(exc), "error_code": "AUTHORIZATION_ERROR", "correlation_id": correlation_id},
+            headers={"X-Correlation-Id": correlation_id},
+        )
 
     @app.exception_handler(ValueError)
-    async def value_error_handler(request, exc: ValueError):
-        from fastapi.responses import JSONResponse
+    async def value_error_handler(request: Request, exc: ValueError):
+        correlation_id = getattr(request.state, "correlation_id", new_id("ERR"))
+        logger.warning(
+            "Validation error on %s %s: %s",
+            request.method,
+            request.url.path,
+            exc,
+            extra={"correlation_id": correlation_id, "status_code": 400},
+        )
+        return JSONResponse(
+            status_code=400,
+            content={"detail": str(exc), "error_code": "VALIDATION_ERROR", "correlation_id": correlation_id},
+            headers={"X-Correlation-Id": correlation_id},
+        )
 
-        return JSONResponse(status_code=400, content={"detail": str(exc)})
+    @app.exception_handler(Exception)
+    async def unhandled_exception_handler(request: Request, exc: Exception):
+        correlation_id = getattr(request.state, "correlation_id", new_id("ERR"))
+        logger.exception(
+            "Unexpected server error on %s %s: %s",
+            request.method,
+            request.url.path,
+            exc,
+            extra={"correlation_id": correlation_id, "status_code": 500},
+        )
+        return JSONResponse(
+            status_code=500,
+            content={
+                "detail": "Internal server error",
+                "error_code": "INTERNAL_ERROR",
+                "correlation_id": correlation_id,
+            },
+            headers={"X-Correlation-Id": correlation_id},
+        )
 
     def get_actor(
         x_actor_id: str | None = Header(default=None, alias="X-Actor-Id"),

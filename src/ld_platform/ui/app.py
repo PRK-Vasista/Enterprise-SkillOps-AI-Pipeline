@@ -10,14 +10,17 @@ if str(ROOT / "src") not in sys.path:
 import pandas as pd
 import streamlit as st
 
+from ld_platform.logging_config import get_logger
 from ld_platform.planning.rubrics import rubric_with_criteria
 from ld_platform.services import ServiceContainer
 from ld_platform.settings import get_settings
 from ld_platform.utils import json_loads
 
+logger = get_logger(__name__)
+
 
 st.set_page_config(
-    page_title="L&D Competency Platform",
+    page_title="Enterprise SkillOps AI Pipeline",
     layout="wide",
     initial_sidebar_state="expanded",
 )
@@ -25,6 +28,11 @@ st.set_page_config(
 
 @st.cache_resource
 def get_container() -> ServiceContainer:
+    """
+    Purpose: Initialize and cache a single ServiceContainer per Streamlit session, auto-bootstrapping synthetic data if empty.
+    Inputs: None.
+    Outputs: ServiceContainer.
+    """
     container = ServiceContainer(get_settings())
     container.ensure_bootstrapped()
     return container
@@ -664,4 +672,14 @@ PAGES = {
 }
 
 page = st.sidebar.radio("Page", list(PAGES.keys()))
-PAGES[page]()
+try:
+    PAGES[page]()
+except PermissionError as exc:
+    logger.warning("UI permission restriction on page=%s role=%s: %s", page, role, exc)
+    st.error(f"Access denied for role `{role}`: {exc}")
+except ValueError as exc:
+    logger.warning("UI validation error on page=%s: %s", page, exc)
+    st.warning(f"Validation error: {exc}")
+except Exception as exc:
+    logger.exception("Unexpected UI error on page=%s: %s", page, exc)
+    st.error("An unexpected error occurred while rendering this view. Check platform logs for details.")

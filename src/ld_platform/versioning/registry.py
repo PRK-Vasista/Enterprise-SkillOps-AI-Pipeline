@@ -7,18 +7,32 @@ import subprocess
 from typing import Any
 
 from ld_platform.db import Database
+from ld_platform.logging_config import get_logger
 from ld_platform.settings import Settings
 from ld_platform.storage.olap import OlapStore
 from ld_platform.utils import json_dumps, json_loads, sha256_text, utcnow_iso
 
+logger = get_logger(__name__)
+
 
 class VersionRegistry:
+    """
+    Purpose: Maintain immutable version manifests across datasets, YAML policy rules, features, plans, timelines, and Git SHA.
+    Inputs: db (Database), settings (Settings), olap (OlapStore).
+    Outputs: VersionRegistry supporting reproducible manifests and plan snapshot integrity verification.
+    """
+
     def __init__(self, db: Database, settings: Settings, olap: OlapStore):
         self.db = db
         self.settings = settings
         self.olap = olap
 
     def register_rules(self) -> list[dict[str, Any]]:
+        """
+        Purpose: Hash all YAML policy files in config/ and register their SHA-256 versions in rule_versions.
+        Inputs: None.
+        Outputs: list[dict[str, Any]] registered rule_name and version entries.
+        """
         rows: list[dict[str, Any]] = []
         for path in sorted(self.settings.config_dir.glob("*.yaml")):
             content = path.read_text(encoding="utf-8")
@@ -37,12 +51,22 @@ class VersionRegistry:
         return rows
 
     def schema_hash(self) -> str:
+        """
+        Purpose: Compute a deterministic SHA-256 fingerprint of all SQLite table definitions.
+        Inputs: None.
+        Outputs: str hex digest.
+        """
         rows = self.db.query(
             "SELECT name, sql FROM sqlite_master WHERE type='table' ORDER BY name"
         )
         return sha256_text(json_dumps(rows))
 
     def resolve_git_sha(self) -> str:
+        """
+        Purpose: Resolve the active Git commit SHA via LD_GIT_SHA env var or git rev-parse, falling back safely if unavailable.
+        Inputs: None.
+        Outputs: str short commit hash or 'untracked-snapshot'.
+        """
         env_sha = os.environ.get("LD_GIT_SHA", "").strip()
         if env_sha:
             return env_sha
@@ -63,6 +87,11 @@ class VersionRegistry:
         return "untracked-snapshot"
 
     def create_dataset_version(self, version: str = "v1", status: str = "READY") -> dict[str, Any]:
+        """
+        Purpose: Record an immutable dataset snapshot manifest linking row counts, schema hash, policy hashes, and Git SHA.
+        Inputs: version (str), status (str).
+        Outputs: dict[str, Any] persisted dataset version payload.
+        """
         rules = self.register_rules()
         row_counts = self.db.row_counts()
         payload = {
@@ -83,9 +112,15 @@ class VersionRegistry:
             "status": status,
         }
         self.db.insert("dataset_versions", payload)
+        logger.info("Registered dataset version=%s git_sha=%s", version, payload["code_git_sha"])
         return {**payload, "row_counts": row_counts}
 
     def latest_dataset_version(self) -> dict[str, Any] | None:
+        """
+        Purpose: Fetch the most recently registered dataset version manifest with decoded JSON metadata.
+        Inputs: None.
+        Outputs: dict[str, Any] | None.
+        """
         row = self.db.query_one(
             "SELECT * FROM dataset_versions ORDER BY created_at DESC LIMIT 1"
         )
@@ -96,6 +131,11 @@ class VersionRegistry:
         return row
 
     def manifest(self, dataset_version: str | None = None) -> dict[str, Any]:
+        """
+        Purpose: Build the complete end-to-end lineage manifest (dataset, features, rules, plans, timelines, OLAP summary).
+        Inputs: dataset_version (str | None; defaults to latest).
+        Outputs: dict[str, Any] consolidated reproducibility manifest.
+        """
         dataset = (
             self.db.query_one(
                 "SELECT * FROM dataset_versions WHERE version=? ORDER BY created_at DESC LIMIT 1",
@@ -125,6 +165,11 @@ class VersionRegistry:
         }
 
     def plan_snapshot(self, plan_id: str, version: int | None = None) -> dict[str, Any] | None:
+        """
+        Purpose: Retrieve a stored immutable plan snapshot by plan_id and optional version number.
+        Inputs: plan_id (str), version (int | None; defaults to latest).
+        Outputs: dict[str, Any] | None snapshot record with decoded modules.
+        """
         if version is None:
             row = self.db.query_one(
                 "SELECT * FROM plan_versions WHERE plan_id=? ORDER BY version DESC LIMIT 1",
@@ -141,6 +186,11 @@ class VersionRegistry:
         return row
 
     def snapshot_integrity(self, plan_id: str, version: int | None = None) -> dict[str, Any]:
+        """
+        Purpose: Verify that a stored plan snapshot contains valid non-empty modules and positive planned hours.
+        Inputs: plan_id (str), version (int | None).
+        Outputs: dict[str, Any] integrity check status ('PASS'|'FAIL'|'MISSING') and module/hour totals.
+        """
         snapshot = self.plan_snapshot(plan_id, version)
         if not snapshot:
             return {"status": "MISSING", "plan_id": plan_id, "version": version}

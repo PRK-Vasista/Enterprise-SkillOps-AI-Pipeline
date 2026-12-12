@@ -1,19 +1,27 @@
 from __future__ import annotations
 
+import json
+import time
 from contextlib import contextmanager
 from pathlib import Path
-import time
 from typing import Any, Iterator
 
 import duckdb
 import pandas as pd
 
 from ld_platform.db import Database
-from ld_platform.utils import json_dumps
+from ld_platform.exceptions import StorageError
+from ld_platform.logging_config import get_logger
+
+logger = get_logger(__name__)
 
 
 class OlapStore:
-    """DuckDB analytics store. Rebuilt from SQLite so the demo remains reproducible."""
+    """
+    Purpose: DuckDB analytical warehouse (OLAP layer) holding star-schema dims/facts and offline Parquet feature snapshots.
+    Inputs: path (Path) to the DuckDB file.
+    Outputs: OlapStore with lock-retry connections, star-schema refresh, and offline feature queries.
+    """
 
     def __init__(self, path: Path):
         self.path = Path(path)
@@ -22,6 +30,11 @@ class OlapStore:
 
     @contextmanager
     def connect(self) -> Iterator[duckdb.DuckDBPyConnection]:
+        """
+        Purpose: Open a short-lived DuckDB connection with bounded retry backoff to handle concurrent container reads/writes.
+        Inputs: None.
+        Outputs: Iterator[duckdb.DuckDBPyConnection]; raises StorageError if lock persists.
+        """
         last_exc: Exception | None = None
         conn: duckdb.DuckDBPyConnection | None = None
         for attempt in range(10):
@@ -30,15 +43,22 @@ class OlapStore:
                 break
             except duckdb.IOException as exc:
                 last_exc = exc
+                logger.warning("DuckDB lock contention on %s (attempt %d/10): %s", self.path, attempt + 1, exc)
                 time.sleep(0.15 * (attempt + 1))
         if conn is None:
-            raise last_exc or RuntimeError(f"Could not open DuckDB at {self.path}")
+            logger.error("Exhausted DuckDB connection retries on %s: %s", self.path, last_exc)
+            raise StorageError(f"Could not open DuckDB at {self.path}: {last_exc}") from last_exc
         try:
             yield conn
         finally:
             conn.close()
 
     def initialize(self) -> None:
+        """
+        Purpose: Ensure the offline_features analytical table exists in DuckDB.
+        Inputs: None.
+        Outputs: None.
+        """
         with self.connect() as conn:
             conn.execute(
                 """
@@ -59,6 +79,11 @@ class OlapStore:
         conn.unregister("_frame")
 
     def refresh(self, db: Database) -> dict[str, int]:
+        """
+        Purpose: Rebuild all 7 OLAP dimension and fact tables deterministically from conformed Silver/OLTP SQLite tables.
+        Inputs: db (Database) source SQLite database.
+        Outputs: dict[str, int] row counts per refreshed OLAP table.
+        """
         frames = {
             "dim_employee": db.query_df(
                 """
@@ -100,9 +125,15 @@ class OlapStore:
             for table, frame in frames.items():
                 self._replace(conn, table, frame)
                 counts[table] = int(len(frame))
+        logger.info("Refreshed DuckDB OLAP tables: %s", counts)
         return counts
 
     def replace_offline_features(self, rows: list[dict[str, Any]]) -> None:
+        """
+        Purpose: Atomically replace the DuckDB offline_features table with newly materialized point-in-time feature rows.
+        Inputs: rows (list[dict[str, Any]]) serialized feature snapshot records.
+        Outputs: None.
+        """
         frame = pd.DataFrame(rows)
         with self.connect() as conn:
             conn.execute("DELETE FROM offline_features")
@@ -119,11 +150,22 @@ class OlapStore:
             conn.unregister("_features")
 
     def export_offline_parquet(self, path: Path) -> None:
+        """
+        Purpose: Export the offline_features table from DuckDB to a Parquet snapshot file.
+        Inputs: path (Path) destination Parquet file path.
+        Outputs: None (writes Parquet file to disk).
+        """
         path.parent.mkdir(parents=True, exist_ok=True)
         with self.connect() as conn:
             conn.execute(f"COPY offline_features TO '{path.as_posix()}' (FORMAT PARQUET)")
+        logger.debug("Exported offline features Parquet snapshot to %s", path)
 
     def offline_features(self, employee_id: str, as_of: str) -> dict[str, Any]:
+        """
+        Purpose: Retrieve offline point-in-time features for an employee as of a given ISO date string.
+        Inputs: employee_id (str), as_of (str ISO YYYY-MM-DD).
+        Outputs: dict[str, Any] mapping feature_name to decoded value.
+        """
         with self.connect() as conn:
             rows = conn.execute(
                 """
@@ -134,21 +176,38 @@ class OlapStore:
                 """,
                 [employee_id, as_of],
             ).fetchall()
-        import json
-
         return {row[0]: json.loads(row[1]) for row in rows}
 
     def query_df(self, sql: str) -> pd.DataFrame:
+        """
+        Purpose: Execute an ad-hoc analytical SQL query against DuckDB and return a DataFrame.
+        Inputs: sql (str).
+        Outputs: pd.DataFrame.
+        """
         with self.connect() as conn:
             return conn.execute(sql).fetchdf()
 
     def summary(self) -> dict[str, int]:
+        """
+        Purpose: Report row counts across all 7 OLAP star-schema tables for observability and version manifests.
+        Inputs: None.
+        Outputs: dict[str, int] mapping OLAP table name to row count (0 if table not yet populated).
+        """
         with self.connect() as conn:
-            tables = ["dim_employee", "dim_module", "dim_rubric", "fact_plan_module", "fact_evaluation", "fact_quality_gate", "fact_schedule_change"]
+            tables = [
+                "dim_employee",
+                "dim_module",
+                "dim_rubric",
+                "fact_plan_module",
+                "fact_evaluation",
+                "fact_quality_gate",
+                "fact_schedule_change",
+            ]
             result: dict[str, int] = {}
             for table in tables:
                 try:
                     result[table] = int(conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0])
-                except Exception:
+                except Exception as exc:
+                    logger.debug("OLAP table %s not yet available: %s", table, exc)
                     result[table] = 0
             return result

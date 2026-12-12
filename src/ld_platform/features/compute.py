@@ -6,8 +6,12 @@ from typing import Any
 import networkx as nx
 
 from ld_platform.db import Database
+from ld_platform.exceptions import ValidationError
+from ld_platform.logging_config import get_logger
 from ld_platform.settings import Settings
 from ld_platform.utils import clamp, json_loads, mean, parse_date, parse_datetime, safe_div, utcnow_iso
+
+logger = get_logger(__name__)
 
 STACK_TO_COMPETENCY = {
     "java": "C-JAVA",
@@ -36,17 +40,27 @@ STACK_TO_COMPETENCY = {
 
 
 class FeatureEngine:
-    """Shared point-in-time feature computation used by both offline and online paths."""
+    """
+    Purpose: Single shared point-in-time feature computation engine used identically by offline and online feature stores.
+    Inputs: db (Database), settings (Settings).
+    Outputs: FeatureEngine computing 24 anti-skew, anti-leakage, capacity-safe competency and schedule features.
+    """
 
     def __init__(self, db: Database, settings: Settings):
         self.db = db
         self.settings = settings
 
     def compute(self, employee_id: str, as_of: date | str | None = None) -> dict[str, Any]:
+        """
+        Purpose: Compute all 24 point-in-time fitment, evidence, stack-delta, and capacity features for an employee as of a date.
+        Inputs: employee_id (str), as_of (date | str | None; defaults to demo_as_of).
+        Outputs: dict[str, Any] mapping feature_name to deterministic scalar value; raises ValidationError if employee unknown.
+        """
         as_of_date = parse_date(as_of, self.settings.demo_as_of) or self.settings.demo_as_of
         employee = self.db.query_one("SELECT * FROM employees WHERE employee_id=?", (employee_id,))
         if not employee:
-            raise ValueError(f"Unknown employee: {employee_id}")
+            logger.warning("Feature compute requested for unknown employee_id=%s", employee_id)
+            raise ValidationError(f"Unknown employee: {employee_id}")
 
         assignment = self._assignment(employee_id, as_of_date)
         track = self._track(employee, assignment)
@@ -160,10 +174,15 @@ class FeatureEngine:
         }
 
     def planning_context(self, employee_id: str, as_of: date | str | None = None) -> dict[str, Any]:
+        """
+        Purpose: Assemble full planning context (employee, track, target JD/stack requirements, current skills, and unmet gaps).
+        Inputs: employee_id (str), as_of (date | str | None).
+        Outputs: dict[str, Any] consumed by PlanService for deterministic module selection.
+        """
         as_of_date = parse_date(as_of, self.settings.demo_as_of) or self.settings.demo_as_of
         employee = self.db.query_one("SELECT * FROM employees WHERE employee_id=?", (employee_id,))
         if not employee:
-            raise ValueError(f"Unknown employee: {employee_id}")
+            raise ValidationError(f"Unknown employee: {employee_id}")
         assignment = self._assignment(employee_id, as_of_date)
         track = self._track(employee, assignment)
         target_jd = self._target_jd(assignment)
@@ -203,10 +222,15 @@ class FeatureEngine:
         }
 
     def context(self, employee_id: str, as_of: date | str | None = None) -> dict[str, Any]:
+        """
+        Purpose: Return lightweight track, target role, JD, and assignment metadata for an employee as of a date.
+        Inputs: employee_id (str), as_of (date | str | None).
+        Outputs: dict[str, Any] summary identifiers.
+        """
         as_of_date = parse_date(as_of, self.settings.demo_as_of) or self.settings.demo_as_of
         employee = self.db.query_one("SELECT * FROM employees WHERE employee_id=?", (employee_id,))
         if not employee:
-            raise ValueError(f"Unknown employee: {employee_id}")
+            raise ValidationError(f"Unknown employee: {employee_id}")
         assignment = self._assignment(employee_id, as_of_date)
         target_jd = self._target_jd(assignment)
         return {
