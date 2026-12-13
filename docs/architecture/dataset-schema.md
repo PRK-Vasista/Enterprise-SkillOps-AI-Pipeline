@@ -727,4 +727,3 @@ erDiagram
 - Quality gates: `architecture/quality-privacy-dpdp.md`
 - Feature definitions: `architecture/feature-store-and-fairness.md`
 - Plan outputs: `architecture/planning-and-scheduling.md`
-- Directory layout: `operations/directory-structure.md`

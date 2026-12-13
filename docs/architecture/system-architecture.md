@@ -480,4 +480,3 @@ Full decision rationale and trade-offs: `architecture/technology-stack.md`.
 - Plan/evaluation/schedule: `architecture/planning-and-scheduling.md`
 - Versioning/orchestration/drift: `architecture/versioning-and-observability.md`
 - Stack choices: `architecture/technology-stack.md`
-- Directory layout: `operations/directory-structure.md`

@@ -455,4 +455,3 @@ R = responsible, A = accountable, C = consulted.
 - Ingestion/storage: `architecture/ingestion-and-storage.md`
 - Feature safeguards: `architecture/feature-store-and-fairness.md`
 - Dataset malformed variants: `architecture/dataset-schema.md`
-- Ambiguities: `governance/open-decisions.md`

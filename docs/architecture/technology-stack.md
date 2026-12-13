@@ -281,6 +281,3 @@ All selected licences permit commercial and open-source use (review licences bef
 ## 11. Related documents
 
 - Architecture: `architecture/system-architecture.md`
-- Directory layout: `operations/directory-structure.md`
-- Roadmap: `operations/delivery-roadmap.md`
-- Ambiguities (LLM/embedding policy): `governance/open-decisions.md`

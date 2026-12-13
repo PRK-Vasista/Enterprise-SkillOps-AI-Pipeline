@@ -370,4 +370,3 @@ flowchart TD
 - Feature registry: `architecture/feature-store-and-fairness.md`
 - Quality/audit: `architecture/quality-privacy-dpdp.md`
 - Stack choices: `architecture/technology-stack.md`
-- Open drift/retention questions: `governance/open-decisions.md`

@@ -431,4 +431,3 @@ flowchart LR
 - Versioning/registry: `architecture/versioning-and-observability.md`
 - Quality/PII: `architecture/quality-privacy-dpdp.md`
 - Schema sources: `architecture/dataset-schema.md`
-- Open fairness decisions: `governance/open-decisions.md` (AMB-07)

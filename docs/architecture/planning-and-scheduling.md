@@ -512,4 +512,3 @@ No option is auto-selected. The PoC manager and L&D partner decide; the versione
 - Features consumed: `architecture/feature-store-and-fairness.md`
 - Versioning of plans/timelines: `architecture/versioning-and-observability.md`
 - Synthetic cases: `architecture/dataset-schema.md`
-- Open policy questions: `governance/open-decisions.md` (AMB-12, AMB-16)

@@ -464,7 +464,6 @@ R = responsible, A = accountable, C = consulted, I = informed.
 
 ## 13. Open questions
 
-See `governance/open-decisions.md` for the full register. CONOPS-critical items:
 
 - AMB-07: fairness definition and groups.
 - AMB-08: DPDP consent/retention specifics.

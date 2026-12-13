@@ -521,4 +521,3 @@ These are **sizing assumptions** for local/pilot deployment. Production retentio
 - Feature store: `architecture/feature-store-and-fairness.md`
 - Versioning and orchestration: `architecture/versioning-and-observability.md`
 - Dataset schemas: `architecture/dataset-schema.md`
-- Ambiguities: `governance/open-decisions.md`

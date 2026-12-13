@@ -189,12 +189,10 @@ Enterprise-SkillOps-AI-Pipeline/
 ├── docker-compose.yml          Multi-service orchestration (seed, api, ui, tests, batch, reset)
 ├── config/                     Quality, RBAC, fairness, schedule, and drift YAML policies
 ├── docs/
-│   ├── README.md               Documentation index
-│   ├── architecture/           CONOPS, system architecture, 5-layer storage, DPDP, features, scheduling & stack
-│   ├── governance/             Requirements traceability matrix & open governance decisions
-│   └── operations/             Directory guide, delivery roadmap, verification report & walkthrough
+│   ├── README.md               Architecture documentation index
+│   └── architecture/           CONOPS, system architecture, 5-layer storage, DPDP, features, scheduling, stack & schema
 ├── examples/verified_outputs/  Verified exported JSON & Markdown snapshots (all 3 cases + logs)
-├── scripts/                    Seed, batch, vector-index, sample export, and payload-size utilities
+├── scripts/                    Seed, batch, vector-index, and snapshot export utilities
 ├── src/skillops/
 │   ├── core/                   Settings, PII-safe logging, domain exceptions, SQLite DB, schema, models, DI container
 │   ├── ingestion/              Synthetic dataset generator, seeder, access-controlled document indexer
@@ -220,6 +218,5 @@ Start with [docs/README.md](docs/README.md), then explore:
 - [docs/architecture/quality-privacy-dpdp.md](docs/architecture/quality-privacy-dpdp.md) — Quality gates, quarantine, PII masking, RBAC, and DPDP controls.
 - [docs/architecture/feature-store-and-fairness.md](docs/architecture/feature-store-and-fairness.md) — Unified feature store, parity, leakage, and fairness safeguards.
 - [docs/architecture/planning-and-scheduling.md](docs/architecture/planning-and-scheduling.md) — Plan generation, rubrics, and dynamic schedule recalculation.
-- [docs/governance/requirements-traceability.md](docs/governance/requirements-traceability.md) — End-to-end requirement traceability.
-- [docs/operations/verification-report.md](docs/operations/verification-report.md) — Verified metrics, automated test evidence, and trade-offs.
-- [docs/operations/interactive-walkthrough.md](docs/operations/interactive-walkthrough.md) — Step-by-step 5-minute interactive UI & API walkthrough.
+- [docs/architecture/versioning-and-observability.md](docs/architecture/versioning-and-observability.md) — Versioning, rollback, orchestration, and PSI drift monitoring.
+- [docs/architecture/technology-stack.md](docs/architecture/technology-stack.md) — Tool selection, trade-offs, and production scale-out path.
